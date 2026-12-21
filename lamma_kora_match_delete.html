@@ -1,0 +1,881 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101b18">
+<title>لَمّة كورة</title>
+
+<style>
+:root{
+--bg:#101b18;--panel:#192823;--panel2:#21352d;
+--green:#9be15d;--mint:#c8f7a5;--muted:#a8b8ae;
+--line:#30483d;--white:#f5f8f4;
+}
+*{box-sizing:border-box}
+body{
+margin:0;background:radial-gradient(circle at 80% 0%,#244335 0,transparent 35%),var(--bg);
+color:var(--white);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif
+}
+.wrap{max-width:1050px;margin:auto;padding:22px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px}
+.brand{display:flex;align-items:center;gap:10px;font-size:23px;font-weight:900}
+.ball{background:var(--green);color:#142019;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:24px}
+.tag{color:var(--mint);font-size:12px;background:#263d31;padding:7px 11px;border-radius:30px}
+.hero{padding:26px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(120deg,#20382d,#17251f);margin-bottom:18px}
+.hero h1{font-size:clamp(26px,5vw,40px);margin:0 0 8px}
+.hero p{color:var(--muted);margin:0;line-height:1.7}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px;margin-bottom:16px}
+.card h2{font-size:19px;margin:0 0 16px}
+.field{display:flex;flex-direction:column;gap:7px;margin-bottom:13px}
+.field label{font-size:13px;color:var(--muted)}
+input,select{
+width:100%;background:#101c17;color:var(--white);
+border:1px solid var(--line);border-radius:12px;
+padding:12px 13px;font:inherit;outline:none
+}
+input:focus,select:focus{border-color:var(--green)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{
+border:0;border-radius:12px;padding:12px 16px;
+font:inherit;font-weight:800;cursor:pointer;
+background:var(--green);color:#142019
+}
+.btn.secondary{background:var(--panel2);color:var(--white);border:1px solid var(--line)}
+.btn.small{padding:8px 11px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.muted{color:var(--muted);font-size:13px;line-height:1.6}
+.tabs{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap}
+.tab{padding:9px 14px;border-radius:30px;background:var(--panel);border:1px solid var(--line);color:var(--white);cursor:pointer}
+.tab.active{background:var(--green);color:#142019;border-color:var(--green);font-weight:800}
+.hidden{display:none!important}
+.friend,.match,.invite{
+display:flex;align-items:center;justify-content:space-between;
+gap:12px;padding:12px;border:1px solid var(--line);
+background:#15231d;border-radius:14px;margin-top:9px
+}
+.avatar{width:38px;height:38px;display:grid;place-items:center;border-radius:13px;background:#365441;color:var(--mint);font-weight:900;flex:none}
+.person{display:flex;align-items:center;gap:10px;min-width:0}
+.person strong{display:block}
+.person small{color:var(--muted)}
+.pill{font-size:11px;color:var(--mint);background:#2b4336;border-radius:30px;padding:5px 8px;white-space:nowrap}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.team{background:#15231d;border:1px solid var(--line);padding:13px;border-radius:14px;min-height:100px}
+.team h3{margin:0 0 8px;font-size:14px;color:var(--mint)}
+.team ul{padding-right:18px;margin:0;color:var(--muted);font-size:13px;line-height:1.8}
+.player-line{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0}
+.remove-player{border:1px solid #75433f;background:#392522;color:#ffaaa3;border-radius:8px;padding:3px 8px;font:inherit;font-size:11px;cursor:pointer;white-space:nowrap}
+.notice{padding:12px;border-radius:12px;background:#273a2e;color:#d8f5c8;font-size:12px;line-height:1.7;margin-top:12px}
+.empty{padding:18px;text-align:center;color:var(--muted);font-size:13px}
+.status{font-size:12px;color:var(--mint)}
+footer{text-align:center;color:#82958a;font-size:12px;padding:14px}
+.modal{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:16px;z-index:20}
+.modal-box{width:min(100%,480px);max-height:85vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 20px 70px #0008}
+.modal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.modal-head h2{margin:0;font-size:19px}
+.suggestion{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);background:#15231d;border-radius:13px;margin-top:8px}
+.suggestion .person{flex:1}
+.modal-close{background:transparent;color:var(--white);border:1px solid var(--line);border-radius:10px;padding:7px 10px;cursor:pointer}
+.modal-input{display:flex;gap:8px;margin-top:12px}
+.modal-input input{min-width:0}
+.modal-input button{white-space:nowrap}
+@media(max-width:720px){
+.grid{grid-template-columns:1fr}
+.wrap{padding:14px}
+.hero{padding:20px}
+.top{align-items:flex-start}
+.teams{grid-template-columns:1fr 1fr}
+}
+</style>
+
+<!-- مكتبة Supabase لازم تكون قبل كود JavaScript -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+
+<body>
+<div class="wrap">
+
+<header class="top">
+<div class="brand"><div class="ball">⚽</div><span>لَمّة كورة</span></div>
+<span class="tag">الملعب بتاعكم.. واللمة أحلى</span>
+</header>
+
+<section class="hero">
+<h1>رتّب ماتشكم من غير دوشة</h1>
+<p>اعمل حساب، ضيف أصحابك، كوّن فريقين، وابعت دعوات للماتش في ثواني.</p>
+</section>
+
+<section id="auth" class="card">
+
+<h2>إنشاء حساب جديد</h2>
+
+<div class="field">
+<label>اسمك اللي أصحابك هيشوفوه</label>
+<input id="displayName" placeholder="مثلاً: محمد حسام">
+</div>
+
+<div class="field">
+<label>اسم المستخدم</label>
+<input id="username" placeholder="@mohamed_hossam" dir="ltr">
+</div>
+
+<div class="field">
+<label>البريد الإلكتروني</label>
+<input id="email" type="email" placeholder="example@gmail.com" dir="ltr">
+</div>
+
+<div class="field">
+<label>كلمة المرور الخاصة بلَمّة كورة</label>
+<input id="password" type="password" placeholder="8 أحرف على الأقل">
+</div>
+
+<button class="btn" id="signupBtn" onclick="signup()">إنشاء الحساب</button>
+
+<p class="muted">بريدك الإلكتروني وكلمة مرورك بيانات خاصة لا تظهر للأصدقاء.</p>
+
+<div style="border-top:1px solid var(--line);margin-top:20px;padding-top:18px">
+
+<h2>تسجيل الدخول</h2>
+
+<div class="field">
+<label>البريد الإلكتروني</label>
+<input id="loginEmail" type="email" placeholder="example@gmail.com" dir="ltr">
+</div>
+
+<div class="field">
+<label>كلمة المرور</label>
+<input id="loginPassword" type="password" placeholder="كلمة مرور حسابك">
+</div>
+
+<button class="btn secondary" id="loginBtn" onclick="login()">دخول إلى حسابي</button>
+
+</div>
+</section>
+
+<main id="app" class="hidden">
+
+<div class="tabs">
+<button class="tab active" onclick="showTab('home',this)">الرئيسية</button>
+<button class="tab" onclick="showTab('friends',this)">الأصدقاء</button>
+<button class="tab" onclick="showTab('matches',this)">الماتشات</button>
+<button class="tab" onclick="showTab('profile',this)">الملف الشخصي</button>
+</div>
+
+<section id="home" class="tabpage">
+
+<div class="card">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+<div>
+<div class="muted">أهلاً بيك</div>
+<h2 id="welcome" style="margin:3px 0"></h2>
+<div class="status" id="handle"></div>
+</div>
+<button class="btn secondary small" onclick="logout()">خروج</button>
+</div>
+<div class="notice">حسابك وملفك الشخصي متصلان بقاعدة البيانات. الأصدقاء والماتشات في هذه النسخة محفوظون على هذا الجهاز فقط.</div>
+</div>
+
+<div class="card">
+<h2>إنشاء ماتش جديد</h2>
+
+<div class="field">
+<label>اسم الماتش</label>
+<input id="matchName" placeholder="مثلاً: ماتش الجمعة">
+</div>
+
+<div class="row">
+<div class="field">
+<label>التاريخ</label>
+<input id="matchDate" type="date">
+</div>
+<div class="field">
+<label>الميعاد</label>
+<input id="matchTime" type="time">
+</div>
+</div>
+
+<div class="field">
+<label>المكان (اختياري)</label>
+<input id="matchPlace" placeholder="اسم الملعب أو المنطقة">
+</div>
+
+<button class="btn" onclick="createMatch()">+ إنشاء الماتش</button>
+</div>
+</section>
+
+<section id="friends" class="tabpage hidden">
+<div class="card">
+<h2>إضافة أصحابك</h2>
+<div class="field">
+<label>اسم المستخدم</label>
+<input id="friendHandle" placeholder="@username" dir="ltr">
+</div>
+<button class="btn" onclick="addFriend()">إضافة صديق</button>
+<p class="muted">الإضافة هنا تجريبية ومحلية. البحث الحقيقي وطلبات الصداقة سنربطهما لاحقًا.</p>
+<div id="friendList"></div>
+</div>
+</section>
+
+<section id="matches" class="tabpage hidden">
+<div class="card">
+<h2>ماتشاتك ودعواتك</h2>
+<div id="matchList" class="empty">لسه مفيش ماتشات. اعمل أول ماتش من الرئيسية.</div>
+</div>
+
+<div class="card">
+<h2>دعوة تجريبية واردة</h2>
+<p class="muted">دي محاكاة لاختبار شكل قبول ورفض الدعوات؛ مش دعوة حقيقية من حساب تاني.</p>
+<div id="demoInvite" class="invite">
+<div><strong>ماتش الجمعة</strong><div class="muted">دعوة تجريبية من @karim</div></div>
+<div style="display:flex;gap:6px">
+<button class="btn small" onclick="answerDemo(true)">قبول</button>
+<button class="btn secondary small" onclick="answerDemo(false)">رفض</button>
+</div>
+</div>
+<div id="inviteResult" class="status"></div>
+</div>
+</section>
+
+<section id="profile" class="tabpage hidden">
+<div class="card">
+<h2>الملف الشخصي</h2>
+<div class="field">
+<label>الاسم الظاهر</label>
+<input id="profileName">
+</div>
+<div class="field">
+<label>اسم المستخدم (ثابت)</label>
+<input id="profileHandle" disabled dir="ltr">
+</div>
+<button class="btn" id="saveProfileBtn" onclick="saveProfile()">حفظ التعديلات</button>
+<p class="muted">تعديل الاسم الظاهر يتم حفظه في قاعدة البيانات.</p>
+</div>
+</section>
+
+</main>
+
+<footer>لَمّة كورة • نسخة تجريبية</footer>
+</div>
+
+<div id="playerModal" class="hidden"></div>
+
+<script>
+// بيانات مشروع Supabase
+// استخدم رابط المشروع الأساسي، وليس رابط REST API.
+const SUPABASE_URL = "https://xidudnctgfxarhxblzak.supabase.co";
+
+// ضع هنا Publishable key الموجود عندك في إعدادات Supabase.
+const SUPABASE_KEY = "sb_publishable_Ph9l9dCXjxg5cAvDxzG6Ow_ZCip4uK1";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const $ = id => document.getElementById(id);
+
+let user = null;
+let friends = JSON.parse(localStorage.getItem('lk_friends') || '[]');
+let matches = JSON.parse(localStorage.getItem('lk_matches') || '[]');
+
+function save(){
+  localStorage.setItem('lk_friends', JSON.stringify(friends));
+  localStorage.setItem('lk_matches', JSON.stringify(matches));
+}
+
+// إنشاء حساب
+async function signup(){
+  const name = $('displayName').value.trim();
+  const handle = $('username').value.trim().replace(/^@/, '').toLowerCase();
+  const email = $('email').value.trim();
+  const pass = $('password').value;
+
+  if(!name || !handle || !email || !pass){
+    alert('اكتب كل البيانات المطلوبة.');
+    return;
+  }
+
+  if(!/^[a-z0-9_]{3,20}$/.test(handle)){
+    alert('اسم المستخدم من 3 إلى 20 حرفًا، ويسمح بالحروف الإنجليزية والأرقام و _.');
+    return;
+  }
+
+  if(pass.length < 8 || pass.length > 72){
+    alert('كلمة المرور لازم تكون من 8 إلى 72 حرفًا.');
+    return;
+  }
+
+  $('signupBtn').disabled = true;
+
+  try{
+    const {data,error} = await supabaseClient.auth.signUp({
+      email,
+      password:pass,
+      options:{
+        data:{
+          username:handle,
+          display_name:name
+        }
+      }
+    });
+
+    if(error) throw error;
+
+    if(!data.session){
+      alert('تم إرسال طلب إنشاء الحساب. راجع إعدادات تأكيد البريد الإلكتروني في Supabase.');
+      return;
+    }
+
+    user = {
+      id:data.user.id,
+      name,
+      handle
+    };
+
+    await openApp();
+
+  }catch(error){
+    alert('تعذّر إنشاء الحساب: ' + error.message);
+  }finally{
+    $('signupBtn').disabled = false;
+  }
+}
+
+// تسجيل الدخول
+async function login(){
+  const email = $('loginEmail').value.trim();
+  const password = $('loginPassword').value;
+
+  if(!email || !password){
+    alert('اكتب البريد الإلكتروني وكلمة المرور.');
+    return;
+  }
+
+  $('loginBtn').disabled = true;
+
+  try{
+    const {data,error} = await supabaseClient.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if(error) throw error;
+
+    user = {
+      id:data.user.id,
+      name:'لاعب',
+      handle:''
+    };
+
+    await openApp();
+
+  }catch(error){
+    alert('تعذّر تسجيل الدخول: ' + error.message);
+  }finally{
+    $('loginBtn').disabled = false;
+  }
+}
+
+// تحميل الملف الشخصي من قاعدة البيانات
+async function openApp(){
+  if(!user) return;
+
+  const {data:authData,error:authError} =
+    await supabaseClient.auth.getUser();
+
+  if(authError || !authData.user){
+    alert('تعذّر التحقق من الحساب.');
+    return;
+  }
+
+  const {data:profile,error} = await supabaseClient
+    .from('profiles')
+    .select('username, display_name')
+    .eq('id', authData.user.id)
+    .single();
+
+  if(error || !profile){
+    alert('تعذّر تحميل الملف الشخصي: ' + (error?.message || 'الملف غير موجود'));
+    return;
+  }
+
+  user = {
+    id:authData.user.id,
+    name:profile.display_name || 'لاعب',
+    handle:profile.username || ''
+  };
+
+  $('auth').classList.add('hidden');
+  $('app').classList.remove('hidden');
+
+  $('welcome').textContent = user.name;
+  $('handle').textContent = '@' + user.handle;
+  $('profileName').value = user.name;
+  $('profileHandle').value = '@' + user.handle;
+
+  render();
+}
+
+// تسجيل الخروج
+async function logout(){
+  const {error} = await supabaseClient.auth.signOut();
+
+  if(error){
+    alert('تعذّر تسجيل الخروج: ' + error.message);
+    return;
+  }
+
+  user = null;
+  $('app').classList.add('hidden');
+  $('auth').classList.remove('hidden');
+}
+
+// حفظ الاسم الظاهر
+async function saveProfile(){
+  const name = $('profileName').value.trim();
+
+  if(!name){
+    alert('اكتب اسم ظاهر.');
+    return;
+  }
+
+  if(!user) return;
+
+  $('saveProfileBtn').disabled = true;
+
+  try{
+    const {error} = await supabaseClient
+      .from('profiles')
+      .update({display_name:name})
+      .eq('id',user.id);
+
+    if(error) throw error;
+
+    user.name = name;
+    $('welcome').textContent = name;
+
+    alert('تم حفظ الاسم بنجاح.');
+
+  }catch(error){
+    alert('تعذّر حفظ الاسم: ' + error.message);
+  }finally{
+    $('saveProfileBtn').disabled = false;
+  }
+}
+
+// الاستجابة للدعوة التجريبية
+function answerDemo(accepted){
+  $('demoInvite').classList.add('hidden');
+  $('inviteResult').textContent =
+    accepted ? 'قبلت الدعوة التجريبية.' : 'رفضت الدعوة التجريبية.';
+}
+
+// التنقل بين الصفحات
+function showTab(id,btn){
+  document.querySelectorAll('.tabpage').forEach(x=>x.classList.add('hidden'));
+  $(id).classList.remove('hidden');
+
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// إضافة صديق تجريبي
+
+async function addFriend(){
+  const h = $('friendHandle').value.trim().replace(/^@/,'').toLowerCase();
+
+  if(!h){
+    alert('اكتب اسم المستخدم.');
+    return;
+  }
+
+  if(!/^[a-z0-9_]{3,20}$/.test(h)){
+    alert('اسم المستخدم غير صحيح.');
+    return;
+  }
+
+  const {data:{user:currentUser},error:authError} =
+    await supabaseClient.auth.getUser();
+
+  if(authError || !currentUser){
+    alert('سجّل الدخول أولاً.');
+    return;
+  }
+
+  const {data:target,error:searchError} = await supabaseClient
+    .from('profiles')
+    .select('id,username,display_name')
+    .eq('username',h)
+    .maybeSingle();
+
+  if(searchError){
+    alert('حصل خطأ أثناء البحث: '+searchError.message);
+    return;
+  }
+
+  if(!target){
+    alert('اسم المستخدم ده مش موجود.');
+    return;
+  }
+
+  if(target.id === currentUser.id){
+    alert('مينفعش تضيف نفسك!');
+    return;
+  }
+
+  const {data:existing,error:checkError} = await supabaseClient
+    .from('friendships')
+    .select('requester_id,addressee_id,status')
+    .or(
+      `and(requester_id.eq.${currentUser.id},addressee_id.eq.${target.id}),and(requester_id.eq.${target.id},addressee_id.eq.${currentUser.id})`
+    );
+
+  if(checkError){
+    alert('تعذر التحقق من طلب الصداقة: '+checkError.message);
+    return;
+  }
+
+  if(existing && existing.length){
+    alert('يوجد طلب صداقة أو صداقة بالفعل.');
+    return;
+  }
+
+  const {error:insertError} = await supabaseClient
+    .from('friendships')
+    .insert({
+      requester_id:currentUser.id,
+      addressee_id:target.id,
+      status:'pending'
+    });
+
+  if(insertError){
+    alert('تعذر إرسال الطلب: '+insertError.message);
+    return;
+  }
+
+  $('friendHandle').value = '';
+  alert('تم إرسال طلب الصداقة إلى '+target.display_name);
+}
+
+
+// إنشاء ماتش
+function createMatch(){
+  let name = $('matchName').value.trim();
+  let date = $('matchDate').value;
+  let time = $('matchTime').value;
+
+  if(!name || !date || !time){
+    alert('اكتب اسم الماتش والتاريخ والميعاد.');
+    return;
+  }
+
+  let m = {
+    id:Date.now(),
+    name,
+    date,
+    time,
+    place:$('matchPlace').value.trim(),
+    players:[{
+      name:user.name,
+      team:1,
+      handle:user.handle
+    }],
+    createdBy:user.name
+  };
+
+  matches.unshift(m);
+  save();
+
+  $('matchName').value = '';
+  $('matchPlace').value = '';
+
+  render();
+  showTab('matches',document.querySelectorAll('.tab')[2]);
+}
+
+// إضافة لاعب
+function addPlayer(id,team){
+  let m = matches.find(x=>x.id===id);
+  if(!m) return;
+
+  const available = friends.filter(
+    f=>!m.players.some(p=>p.handle && p.handle===f.handle)
+  );
+
+  const modal = $('playerModal');
+  modal.className = 'modal';
+
+  $('playerModal').innerHTML = `
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2>اختار صاحبك للماتش</h2>
+      <button class="modal-close" onclick="closePlayerModal()">إغلاق ✕</button>
+    </div>
+    <p class="muted">${team===1?'الفريق الأول':'الفريق التاني'} — أصدقاؤك المتاحون</p>
+    <div id="friendSuggestions">
+      ${available.length ? available.map(f=>`
+        <div class="suggestion">
+          <div class="person">
+            <div class="avatar">${esc(f.name[0].toUpperCase())}</div>
+            <div>
+              <strong>${esc(f.name)}</strong>
+              <small>@${esc(f.handle)}</small>
+            </div>
+          </div>
+          <button class="btn small" onclick="addFriendToMatch(${id},${team},'${f.handle}')">+ إضافة</button>
+        </div>
+      `).join('') : '<div class="empty">مفيش أصدقاء متاحين للإضافة.</div>'}
+    </div>
+    <div style="height:1px;background:var(--line);margin:16px 0"></div>
+    <p class="muted">أو أضف لاعبًا بالاسم يدويًا</p>
+    <div class="modal-input">
+      <input id="manualPlayerName" placeholder="اسم اللاعب">
+      <button class="btn" onclick="addManualPlayer(${id},${team})">إضافة</button>
+    </div>
+  </div>`;
+
+  modal.onclick = e=>{
+    if(e.target.id==='playerModal') closePlayerModal();
+  };
+}
+
+function closePlayerModal(){
+  const modal = $('playerModal');
+  modal.className = 'hidden';
+  modal.innerHTML = '';
+  modal.onclick = null;
+}
+
+function addFriendToMatch(id,team,handle){
+  let m = matches.find(x=>x.id===id);
+  let f = friends.find(x=>x.handle===handle);
+
+  if(!m || !f) return;
+
+  if(m.players.some(p=>p.handle===handle)){
+    alert('الصديق ده موجود بالفعل في الماتش.');
+    return;
+  }
+
+  m.players.push({
+    name:f.name,
+    team,
+    handle:f.handle
+  });
+
+  save();
+  render();
+  addPlayer(id,team);
+}
+
+function addManualPlayer(id,team){
+  let m = matches.find(x=>x.id===id);
+  let input = $('manualPlayerName');
+  let val = input?.value.trim();
+
+  if(!m || !val) return;
+
+  if(m.players.some(p=>p.name.toLowerCase()===val.toLowerCase())){
+    alert('اللاعب ده موجود بالفعل في الماتش.');
+    return;
+  }
+
+  m.players.push({
+    name:val.replace(/^@/,''),
+    team,
+    handle:''
+  });
+
+  save();
+  render();
+  addPlayer(id,team);
+}
+
+// حذف لاعب
+function removePlayer(matchId,playerIndex){
+  let m = matches.find(x=>x.id===matchId);
+
+  if(!m || !Number.isInteger(playerIndex) || !m.players[playerIndex]) return;
+
+  const player = m.players[playerIndex];
+
+  if(!confirm(`تحذف ${player.name} من الماتش؟`)) return;
+
+  m.players.splice(playerIndex,1);
+  save();
+  render();
+}
+
+// حذف ماتش
+function deleteMatch(id){
+  const index = matches.findIndex(m=>m.id===id);
+  if(index<0) return;
+
+  const match = matches[index];
+
+  if(!confirm(`هل أنت متأكد من حذف ماتش «${match.name}» نهائيًا؟`)) return;
+
+  matches.splice(index,1);
+  save();
+  render();
+}
+
+// نص الدعوة
+function inviteText(m){
+  return `دعوة ماتش كورة ⚽
+${m.name}
+التاريخ: ${m.date}
+الميعاد: ${m.time}
+${m.place?'المكان: '+m.place+'\n':''}
+المنظم: ${m.createdBy}
+افتح لَمّة كورة وانضم لينا!`;
+}
+
+// مشاركة الدعوة
+async function shareMatch(id){
+  let m = matches.find(x=>x.id===id);
+  if(!m) return;
+
+  let txt = inviteText(m);
+
+  if(navigator.share){
+    try{
+      await navigator.share({
+        title:'دعوة ماتش كورة',
+        text:txt
+      });
+    }catch(error){}
+  }else{
+    try{
+      await navigator.clipboard.writeText(txt);
+      alert('تم نسخ نص الدعوة.');
+    }catch(error){
+      alert(txt);
+    }
+  }
+}
+
+// عرض الأصدقاء والماتشات
+function render(){
+
+  $('friendList').innerHTML = friends.length
+    ? friends.map(f=>`
+      <div class="friend">
+        <div class="person">
+          <div class="avatar">${esc(f.name[0].toUpperCase())}</div>
+          <div>
+            <strong>${esc(f.name)}</strong>
+            <small>@${esc(f.handle)}</small>
+          </div>
+        </div>
+        <span class="pill">صديق تجريبي</span>
+      </div>
+    `).join('')
+    : '<div class="empty">لسه مفيش أصحاب مضافين.</div>';
+
+  $('matchList').innerHTML = matches.length
+    ? matches.map(m=>`
+      <div class="match" style="display:block">
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+          <div>
+            <strong>${esc(m.name)}</strong>
+            <div class="muted">${esc(m.date)} • ${esc(m.time)}${m.place?' • '+esc(m.place):''}</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn secondary small" onclick="shareMatch(${m.id})">مشاركة الدعوة</button>
+            <button class="btn small" style="background:#713b38;color:#fff" onclick="deleteMatch(${m.id})">حذف الماتش</button>
+          </div>
+        </div>
+
+        <div class="teams">
+          <div class="team">
+            <h3>الفريق الأول</h3>
+            <ul>
+              ${m.players.map((p,i)=>({p,i})).filter(x=>x.p.team===1).map(x=>`
+                <li class="player-line">
+                  <span>${esc(x.p.name)}</span>
+                  <button class="remove-player" onclick="removePlayer(${m.id},${x.i})">حذف</button>
+                </li>
+              `).join('') || '<li>لسه فاضي</li>'}
+            </ul>
+            <button class="btn secondary small" style="margin-top:10px" onclick="addPlayer(${m.id},1)">+ لاعب</button>
+          </div>
+
+          <div class="team">
+            <h3>الفريق التاني</h3>
+            <ul>
+              ${m.players.map((p,i)=>({p,i})).filter(x=>x.p.team===2).map(x=>`
+                <li class="player-line">
+                  <span>${esc(x.p.name)}</span>
+                  <button class="remove-player" onclick="removePlayer(${m.id},${x.i})">حذف</button>
+                </li>
+              `).join('') || '<li>لسه فاضي</li>'}
+            </ul>
+            <button class="btn secondary small" style="margin-top:10px" onclick="addPlayer(${m.id},2)">+ لاعب</button>
+          </div>
+        </div>
+
+        <div class="muted" style="margin-top:9px">المنظم: ${esc(m.createdBy)}</div>
+      </div>
+    `).join('')
+    : '<div class="empty">لسه مفيش ماتشات. اعمل أول ماتش من الرئيسية.</div>';
+}
+
+// حماية النصوص المعروضة
+function esc(s){
+  return String(s).replace(/[&<>"']/g,c=>({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;'
+  }[c]));
+}
+
+// متابعة حالة تسجيل الدخول.
+// لا ننفذ طلبات Supabase مباشرة داخل callback.
+supabaseClient.auth.onAuthStateChange((event,session)=>{
+  if(session){
+    user = {
+      id:session.user.id,
+      name:'لاعب',
+      handle:''
+    };
+
+    queueMicrotask(()=>{
+      if(user && user.id===session.user.id){
+        openApp();
+      }
+    });
+
+  }else{
+    user = null;
+    $('app').classList.add('hidden');
+    $('auth').classList.remove('hidden');
+  }
+});
+
+// التحقق من الجلسة عند فتح الصفحة
+(async function checkSession(){
+  const {data,error} = await supabaseClient.auth.getSession();
+
+  if(error){
+    console.error(error);
+    return;
+  }
+
+  if(data.session){
+    user = {
+      id:data.session.user.id,
+      name:'لاعب',
+      handle:''
+    };
+    await openApp();
+  }
+})();
+</script>
+
+</body>
+</html>
