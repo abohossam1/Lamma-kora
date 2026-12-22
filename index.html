@@ -515,7 +515,7 @@ async function login(){
   }
 
   if(Notification.permission !== 'granted'){
-    alert('إذن الإشعارات غير مفعّل.');
+    alert('حالة الإذن عند المتصفح: ' + Notification.permission);
     return;
   }
 
