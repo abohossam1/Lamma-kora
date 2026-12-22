@@ -418,6 +418,7 @@ async function openApp(){
   $('profileHandle').value = '@' + user.handle;
 
   await loadFriendships();
+await loadMatches();
 render();
 }
 
@@ -450,7 +451,7 @@ async function loadFriendships(){
       return;
     }
 
-    profiles = profiles || [];
+    profiles = data || [];
   }
 
   const profileMap = Object.fromEntries(
@@ -484,7 +485,105 @@ async function loadFriendships(){
     }
   });
 }
+async function loadMatches(){
+  const {data:matchRows,error} = await supabaseClient
+    .from('matches')
+    .select('id,created_by,title,location,match_time')
+    .order('match_time',{ascending:true});
 
+  if(error){
+    alert('تعذر تحميل الماتشات: '+error.message);
+    return;
+  }
+
+  const rows = matchRows || [];
+
+  if(!rows.length){
+    matches = [];
+    return;
+  }
+
+  const matchIds = rows.map(m=>m.id);
+
+  const {data:playerRows,error:playerError} = await supabaseClient
+    .from('match_players')
+    .select('id,match_id,player_id,team,status')
+    .in('match_id',matchIds);
+
+  if(playerError){
+    alert('تعذر تحميل اللاعبين: '+playerError.message);
+    return;
+  }
+
+  const players = playerRows || [];
+
+  const userIds = [...new Set([
+    ...rows.map(m=>m.created_by),
+    ...players.map(p=>p.player_id)
+  ])];
+
+  const {data:profiles,error:profileError} = await supabaseClient
+    .from('profiles')
+    .select('id,username,display_name')
+    .in('id',userIds);
+
+  if(profileError){
+    alert('تعذر تحميل بيانات اللاعبين: '+profileError.message);
+    return;
+  }
+
+  const profileMap = Object.fromEntries(
+    (profiles || []).map(p=>[p.id,p])
+  );
+
+  matches = rows.map(m=>{
+    const dateTime = new Date(m.match_time);
+    const date = [
+      dateTime.getFullYear(),
+      String(dateTime.getMonth()+1).padStart(2,'0'),
+      String(dateTime.getDate()).padStart(2,'0')
+    ].join('-');
+
+    const time = [
+      String(dateTime.getHours()).padStart(2,'0'),
+      String(dateTime.getMinutes()).padStart(2,'0')
+    ].join(':');
+
+    const creator = profileMap[m.created_by];
+
+    const matchPlayers = players
+      .filter(p=>p.match_id===m.id)
+      .map(p=>{
+        const profile = profileMap[p.player_id];
+
+        return {
+  playerId:p.player_id,
+  name:profile?.display_name || profile?.username || 'لاعب',
+  handle:profile?.username || '',
+  team:p.team==='A' ? 1 : 2,
+  status:p.status
+};
+      });
+
+    if(!matchPlayers.some(p=>p.handle===creator?.username)){
+      matchPlayers.unshift({
+        name:creator?.display_name || creator?.username || 'المنظم',
+        handle:creator?.username || '',
+        team:1
+      });
+    }
+
+    return {
+      id:m.id,
+      name:m.title,
+      date,
+      time,
+      place:m.location || '',
+      players:matchPlayers,
+      createdBy:creator?.display_name || creator?.username || 'المنظم'
+    };
+  });
+}
 async function respondFriendRequest(requestId,status){
   if(!['accepted','rejected'].includes(status)) return;
 
@@ -562,6 +661,29 @@ function answerDemo(accepted){
     accepted ? 'قبلت الدعوة التجريبية.' : 'رفضت الدعوة التجريبية.';
 }
 
+async function respondToMatchInvite(matchId, status){
+  if(!['accepted','declined'].includes(status)) return;
+
+  const {error} = await supabaseClient
+    .from('match_players')
+    .update({status})
+    .eq('match_id',matchId)
+    .eq('player_id',user.id)
+    .eq('status','invited');
+
+  if(error){
+    alert('تعذر الرد على الدعوة: '+error.message);
+    return;
+  }
+
+  await loadMatches();
+  render();
+
+  alert(status==='accepted'
+    ? 'تم قبول دعوة الماتش.'
+    : 'تم رفض دعوة الماتش.');
+}
+ 
 // التنقل بين الصفحات
 function showTab(id,btn){
   document.querySelectorAll('.tabpage').forEach(x=>x.classList.add('hidden'));
@@ -651,22 +773,52 @@ async function addFriend(){
 
 
 // إنشاء ماتش
-function createMatch(){
-  let name = $('matchName').value.trim();
-  let date = $('matchDate').value;
-  let time = $('matchTime').value;
+
+async function createMatch(){
+  const name = $('matchName').value.trim();
+  const date = $('matchDate').value;
+  const time = $('matchTime').value;
+  const place = $('matchPlace').value.trim();
 
   if(!name || !date || !time){
     alert('اكتب اسم الماتش والتاريخ والميعاد.');
     return;
   }
 
-  let m = {
-    id:Date.now(),
-    name,
+  if(!user || !user.id){
+    alert('سجّل الدخول الأول.');
+    return;
+  }
+
+  const matchDateTime = new Date(`${date}T${time}:00`);
+
+  if(Number.isNaN(matchDateTime.getTime())){
+    alert('التاريخ أو الميعاد غير صحيح.');
+    return;
+  }
+
+  const {data,error} = await supabaseClient
+    .from('matches')
+    .insert({
+      created_by:user.id,
+      title:name,
+      location:place || null,
+      match_time:matchDateTime.toISOString()
+    })
+    .select('id,created_by,title,location,match_time')
+    .single();
+
+  if(error){
+    alert('تعذر إنشاء الماتش: '+error.message);
+    return;
+  }
+
+  const m = {
+    id:data.id,
+    name:data.title,
     date,
     time,
-    place:$('matchPlace').value.trim(),
+    place:data.location || '',
     players:[{
       name:user.name,
       team:1,
@@ -683,14 +835,17 @@ function createMatch(){
 
   render();
   showTab('matches',document.querySelectorAll('.tab')[2]);
+
+  alert('تم إنشاء الماتش وحفظه في قاعدة البيانات.');
 }
+
 
 // إضافة لاعب
 function addPlayer(id,team){
   let m = matches.find(x=>x.id===id);
   if(!m) return;
 
-  const available = friends.filter(
+  const available = dbFriends.filter(
     f=>!m.players.some(p=>p.handle && p.handle===f.handle)
   );
 
@@ -714,7 +869,7 @@ function addPlayer(id,team){
               <small>@${esc(f.handle)}</small>
             </div>
           </div>
-          <button class="btn small" onclick="addFriendToMatch(${id},${team},'${f.handle}')">+ إضافة</button>
+          <button class="btn small" onclick="addFriendToMatch('${id}',${team},'${f.handle}')">+ إضافة</button>
         </div>
       `).join('') : '<div class="empty">مفيش أصدقاء متاحين للإضافة.</div>'}
     </div>
@@ -722,7 +877,7 @@ function addPlayer(id,team){
     <p class="muted">أو أضف لاعبًا بالاسم يدويًا</p>
     <div class="modal-input">
       <input id="manualPlayerName" placeholder="اسم اللاعب">
-      <button class="btn" onclick="addManualPlayer(${id},${team})">إضافة</button>
+      <button class="btn" onclick="addManualPlayer('${id}',${team})">إضافة</button>
     </div>
   </div>`;
 
@@ -738,20 +893,38 @@ function closePlayerModal(){
   modal.onclick = null;
 }
 
-function addFriendToMatch(id,team,handle){
-  let m = matches.find(x=>x.id===id);
-  let f = friends.find(x=>x.handle===handle);
 
-  if(!m || !f) return;
+async function addFriendToMatch(id,team,handle){
+  const m = matches.find(x=>x.id===id);
+  const f = dbFriends.find(x=>x.handle===handle);
+
+  if(!m || !f){
+  alert('الماتش أو الصديق مش موجود في البيانات.');
+  return;
+  }
 
   if(m.players.some(p=>p.handle===handle)){
     alert('الصديق ده موجود بالفعل في الماتش.');
     return;
   }
 
+  const {error} = await supabaseClient
+    .from('match_players')
+    .insert({
+      match_id:id,
+      player_id:f.userId,
+      team:team===1?'A':'B',
+      status:'invited'
+    });
+
+  if(error){
+    alert('تعذرت دعوة الصديق: '+error.message);
+    return;
+  }
+
   m.players.push({
     name:f.name,
-    team,
+    team:Number(team),
     handle:f.handle
   });
 
@@ -760,56 +933,71 @@ function addFriendToMatch(id,team,handle){
   addPlayer(id,team);
 }
 
-function addManualPlayer(id,team){
-  let m = matches.find(x=>x.id===id);
-  let input = $('manualPlayerName');
-  let val = input?.value.trim();
-
-  if(!m || !val) return;
-
-  if(m.players.some(p=>p.name.toLowerCase()===val.toLowerCase())){
-    alert('اللاعب ده موجود بالفعل في الماتش.');
-    return;
-  }
-
-  m.players.push({
-    name:val.replace(/^@/,''),
-    team,
-    handle:''
-  });
-
-  save();
-  render();
-  addPlayer(id,team);
-}
 
 // حذف لاعب
-function removePlayer(matchId,playerIndex){
-  let m = matches.find(x=>x.id===matchId);
+async function removePlayer(matchId,playerIndex){
+  const m = matches.find(x=>x.id===matchId);
 
-  if(!m || !Number.isInteger(playerIndex) || !m.players[playerIndex]) return;
+  if(!m || !m.players[playerIndex]) return;
 
   const player = m.players[playerIndex];
 
   if(!confirm(`تحذف ${player.name} من الماتش؟`)) return;
 
-  m.players.splice(playerIndex,1);
-  save();
+  if(!player.playerId){
+    alert('معرف اللاعب غير موجود.');
+    return;
+  }
+
+  const {error} = await supabaseClient
+    .from('match_players')
+    .delete()
+    .eq('match_id',matchId)
+    .eq('player_id',player.playerId);
+
+  if(error){
+    alert('تعذر حذف اللاعب: '+error.message);
+    return;
+  }
+
+  await loadMatches();
   render();
+
+  alert('تم حذف اللاعب من الماتش بنجاح.');
 }
 
 // حذف ماتش
-function deleteMatch(id){
-  const index = matches.findIndex(m=>m.id===id);
-  if(index<0) return;
+async function deleteMatch(id){
+  const match = matches.find(m=>m.id===id);
+  if(!match) return;
 
-  const match = matches[index];
+  if(!confirm(`هل أنت متأكد من حذف ماتش «${match.title || match.name}» نهائيًا؟`)) return;
 
-  if(!confirm(`هل أنت متأكد من حذف ماتش «${match.name}» نهائيًا؟`)) return;
+  const {error:playersError} = await supabaseClient
+    .from('match_players')
+    .delete()
+    .eq('match_id',id);
 
-  matches.splice(index,1);
-  save();
+  if(playersError){
+    alert('تعذّر حذف لاعبي الماتش: '+playersError.message);
+    return;
+  }
+
+  const {error:matchError} = await supabaseClient
+    .from('matches')
+    .delete()
+    .eq('id',id)
+    .eq('created_by',user.id);
+
+  if(matchError){
+    alert('تعذّر حذف الماتش: '+matchError.message);
+    return;
+  }
+
+  await loadMatches();
   render();
+
+  alert('تم حذف الماتش بنجاح.');
 }
 
 // نص الدعوة
@@ -898,10 +1086,22 @@ function render(){
             <div class="muted">${esc(m.date)} • ${esc(m.time)}${m.place?' • '+esc(m.place):''}</div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button class="btn secondary small" onclick="shareMatch(${m.id})">مشاركة الدعوة</button>
-            <button class="btn small" style="background:#713b38;color:#fff" onclick="deleteMatch(${m.id})">حذف الماتش</button>
+            <button class="btn secondary small" onclick="shareMatch('${m.id}')">مشاركة الدعوة</button>
+            <button class="btn small" style="background:#713b38;color:#fff" onclick="deleteMatch('${m.id}')">حذف الماتش</button>
           </div>
         </div>
+           ${m.players.some(p=>p.handle===user?.handle && p.status==='invited') ? `
+          <div style="display:flex;gap:8px;margin:12px 0">
+            <button class="btn small"
+              onclick="respondToMatchInvite('${m.id}','accepted')">
+              قبول الدعوة
+            </button>
+            <button class="btn secondary small"
+              onclick="respondToMatchInvite('${m.id}','declined')">
+              رفض الدعوة
+            </button>
+          </div>
+        ` : ''}
         <div class="teams">
           <div class="team">
             <h3>الفريق الأول</h3>
@@ -909,11 +1109,11 @@ function render(){
               ${m.players.map((p,i)=>({p,i})).filter(x=>x.p.team===1).map(x=>`
                 <li class="player-line">
                   <span>${esc(x.p.name)}</span>
-                  <button class="remove-player" onclick="removePlayer(${m.id},${x.i})">حذف</button>
+                  <button class="remove-player" onclick="removePlayer('${m.id}',${x.i})">حذف</button>
                 </li>
               `).join('') || '<li>لسه فاضي</li>'}
             </ul>
-            <button class="btn secondary small" style="margin-top:10px" onclick="addPlayer(${m.id},1)">+ لاعب</button>
+            <button class="btn secondary small" style="margin-top:10px" onclick="addPlayer('${m.id}',1)">+ لاعب</button>
           </div>
           <div class="team">
             <h3>الفريق التاني</h3>
@@ -921,11 +1121,11 @@ function render(){
               ${m.players.map((p,i)=>({p,i})).filter(x=>x.p.team===2).map(x=>`
                 <li class="player-line">
                   <span>${esc(x.p.name)}</span>
-                  <button class="remove-player" onclick="removePlayer(${m.id},${x.i})">حذف</button>
+                  <button class="remove-player" onclick="removePlayer('${m.id}',${x.i})">حذف</button>
                 </li>
               `).join('') || '<li>لسه فاضي</li>'}
             </ul>
-            <button class="btn secondary small" style="margin-top:10px" onclick="addPlayer(${m.id},2)">+ لاعب</button>
+            <button class="btn secondary small" style="margin-top:10px" onclick="addPlayer('${m.id}',2)">+ لاعب</button>
           </div>
         </div>
         <div class="muted" style="margin-top:9px">المنظم: ${esc(m.createdBy)}</div>
