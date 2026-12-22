@@ -192,7 +192,28 @@ footer{text-align:center;color:#82958a;font-size:12px;padding:14px}
 </div>
 
 <button class="btn secondary" id="loginBtn" onclick="login()">دخول إلى حسابي</button>
+<button class="btn secondary" onclick="forgotPassword()" style="margin-top:10px">
+  نسيت كلمة المرور؟
+</button>
+  <div id="resetPasswordBox" class="hidden" style="margin-top:18px">
+  <h2>تعيين كلمة مرور جديدة</h2>
 
+  <div class="field">
+    <label>كلمة المرور الجديدة</label>
+    <input id="newPassword" type="password"
+      placeholder="8 أحرف على الأقل">
+  </div>
+
+  <div class="field">
+    <label>تأكيد كلمة المرور</label>
+    <input id="confirmNewPassword" type="password"
+      placeholder="اكتب كلمة المرور مرة تانية">
+  </div>
+
+  <button class="btn" onclick="updatePassword()">
+    حفظ كلمة المرور الجديدة
+  </button>
+  </div>
 </div>
 </section>
 
@@ -305,7 +326,13 @@ const supabaseClient = window.supabase.createClient(
 );
 
 const $ = id => document.getElementById(id);
-
+supabaseClient.auth.onAuthStateChange((event, session) => {
+  if(event === 'PASSWORD_RECOVERY' && session){
+    $('auth').classList.remove('hidden');
+    $('app').classList.add('hidden');
+    $('resetPasswordBox').classList.remove('hidden');
+  }
+});
 let user = null;
 let friends = JSON.parse(localStorage.getItem('lk_friends') || '[]');
 let matches = JSON.parse(localStorage.getItem('lk_matches') || '[]');
@@ -409,7 +436,55 @@ async function login(){
     $('loginBtn').disabled = false;
   }
 }
+  async function forgotPassword(){
+  const email = $('loginEmail').value.trim();
 
+  if(!email){
+    alert('اكتب بريدك الإلكتروني الأول.');
+    $('loginEmail').focus();
+    return;
+  }
+
+  const {error} = await supabaseClient.auth.resetPasswordForEmail(email, {
+    redirectTo: 'https://abohossam1.github.io/Lamma-kora/'
+  });
+
+  if(error){
+    alert('تعذّر إرسال رابط الاستعادة: ' + error.message);
+    return;
+  }
+
+  alert('لو البريد مسجل، هتوصلك رسالة لاستعادة كلمة المرور. راجع صندوق الوارد والرسائل غير المرغوب فيها.');
+  }
+  async function updatePassword(){
+  const password = $('newPassword').value;
+  const confirmPassword = $('confirmNewPassword').value;
+
+  if(password.length < 8 || password.length > 72){
+    alert('كلمة المرور لازم تكون من 8 إلى 72 حرفًا.');
+    return;
+  }
+
+  if(password !== confirmPassword){
+    alert('كلمتا المرور غير متطابقتين.');
+    return;
+  }
+
+  const {error} = await supabaseClient.auth.updateUser({
+    password: password
+  });
+
+  if(error){
+    alert('تعذّر تغيير كلمة المرور: ' + error.message);
+    return;
+  }
+
+  alert('تم تغيير كلمة المرور بنجاح. تقدر تسجل الدخول بكلمة المرور الجديدة.');
+
+  $('resetPasswordBox').classList.add('hidden');
+  $('newPassword').value = '';
+  $('confirmNewPassword').value = '';
+  }
 // تحميل الملف الشخصي من قاعدة البيانات
 async function openApp(){
   if(!user) return;
