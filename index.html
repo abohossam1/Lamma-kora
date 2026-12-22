@@ -192,6 +192,9 @@ footer{text-align:center;color:#82958a;font-size:12px;padding:14px}
 </div>
 
 <button class="btn secondary" id="loginBtn" onclick="login()">دخول إلى حسابي</button>
+  <button class="btn secondary" onclick="testNotification()" style="margin-top:10px">
+  اختبار الإشعارات
+  </button>
 <button class="btn secondary" onclick="forgotPassword()" style="margin-top:10px">
   نسيت كلمة المرور؟
 </button>
@@ -504,6 +507,24 @@ async function login(){
   $('resetPasswordBox').classList.add('hidden');
   $('newPassword').value = '';
   $('confirmNewPassword').value = '';
+  }
+  async function testNotification(){
+  if(!('Notification' in window)){
+    alert('المتصفح لا يدعم الإشعارات.');
+    return;
+  }
+
+  if(Notification.permission !== 'granted'){
+    alert('إذن الإشعارات غير مفعّل.');
+    return;
+  }
+
+  const registration = await navigator.serviceWorker.ready;
+
+  await registration.showNotification('لَمّة كورة ⚽', {
+    body: 'الإشعارات شغالة بنجاح!',
+    icon: './icon.png'
+  });
   }
 // تحميل الملف الشخصي من قاعدة البيانات
 async function openApp(){
