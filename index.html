@@ -332,20 +332,12 @@ const $ = id => document.getElementById(id);
   if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     try {
-      await navigator.serviceWorker.register('./sw.js')
-  .then(reg => {
-    alert('تم تسجيل Service Worker بنجاح');
-  })
-  .catch(error => {
-    alert('فشل التسجيل: ' + error.message);
-  });
-      console.log('تم تشغيل خدمة الإشعارات');
+      const registration =
+        await navigator.serviceWorker.register('./sw.js');
 
-if ('Notification' in window) {
-  console.log('حالة إذن الإشعارات:', Notification.permission);
-}
+      console.log('Service Worker registered:', registration.scope);
     } catch (error) {
-      console.error('فشل تشغيل خدمة الإشعارات:', error);
+      console.error('Service Worker registration failed:', error);
     }
   });
   }
