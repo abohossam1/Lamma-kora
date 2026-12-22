@@ -337,6 +337,10 @@ const $ = id => document.getElementById(id);
     alert('فشل التسجيل: ' + error.message);
   });
       console.log('تم تشغيل خدمة الإشعارات');
+
+if ('Notification' in window) {
+  Notification.requestPermission();
+}
     } catch (error) {
       console.error('فشل تشغيل خدمة الإشعارات:', error);
     }
