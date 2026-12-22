@@ -326,6 +326,22 @@ const supabaseClient = window.supabase.createClient(
 );
 
 const $ = id => document.getElementById(id);
+  if ('serviceWorker' in navigator) {
+  window.addEventListener('load', async () => {
+    try {
+      await navigator.serviceWorker.register('./sw.js')
+  .then(reg => {
+    alert('تم تسجيل Service Worker بنجاح');
+  })
+  .catch(error => {
+    alert('فشل التسجيل: ' + error.message);
+  });
+      console.log('تم تشغيل خدمة الإشعارات');
+    } catch (error) {
+      console.error('فشل تشغيل خدمة الإشعارات:', error);
+    }
+  });
+  }
 supabaseClient.auth.onAuthStateChange((event, session) => {
   if(event === 'PASSWORD_RECOVERY' && session){
     $('auth').classList.remove('hidden');
