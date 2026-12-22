@@ -56,6 +56,26 @@ display:flex;align-items:center;justify-content:space-between;
 gap:12px;padding:12px;border:1px solid var(--line);
 background:#15231d;border-radius:14px;margin-top:9px
 }
+
+.match{
+display:block;padding:16px;border:1px solid var(--line);
+background:linear-gradient(145deg,#1b3027,#14221c);
+border-radius:18px;margin-top:12px;box-shadow:0 10px 28px #0002
+}
+.match-head{display:flex;align-items:center;justify-content:space-between;gap:14px;min-width:0}
+.match-info{flex:1;min-width:0}
+.match-title{display:block;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.match-meta{margin-top:6px;overflow-wrap:anywhere}
+.match-actions{display:flex;align-items:center;gap:8px;flex:none}
+.match-actions .btn{white-space:nowrap}
+.player-meta{display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap}
+.player-name{overflow-wrap:anywhere}
+.player-status{display:inline-flex;align-items:center;border-radius:30px;padding:3px 8px;font-size:11px;font-weight:800;white-space:nowrap}
+.player-status.accepted{background:#254a32;color:#b8f58e;border:1px solid #47784c}
+.player-status.invited{background:#4a4023;color:#ffe39a;border:1px solid #756332}
+.player-status.declined{background:#492b2a;color:#ffaaa3;border:1px solid #75433f}
+.player-status.organizer{background:#263d31;color:var(--mint)}
+
 .avatar{width:38px;height:38px;display:grid;place-items:center;border-radius:13px;background:#365441;color:var(--mint);font-weight:900;flex:none}
 .person{display:flex;align-items:center;gap:10px;min-width:0}
 .person strong{display:block}
@@ -87,6 +107,28 @@ footer{text-align:center;color:#82958a;font-size:12px;padding:14px}
 .hero{padding:20px}
 .top{align-items:flex-start}
 .teams{grid-template-columns:1fr 1fr}
+.match{padding:13px}
+.match-head{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.match-title{font-size:17px}
+.match-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}
+.match-actions .btn{padding:10px 8px;font-size:12px}
+.player-line{gap:6px}
+}
+@media(max-width:480px){
+  .teams{grid-template-columns:1fr;gap:10px}
+  .team{width:100%;min-width:0;padding:13px}
+  .team ul{padding-right:18px}
+  .player-line{display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:8px}
+  .player-meta{flex:1;min-width:0;flex-wrap:wrap}
+  .player-name{min-width:0;overflow-wrap:anywhere}
+  .remove-player{flex:none}
+}
+@media(max-width:360px){
+  .wrap{padding:10px}
+  .card{padding:14px}
+  .match{padding:11px}
+  .match-actions{gap:6px}
+  .match-actions .btn{font-size:11px;padding:9px 5px}
 }
 </style>
 
@@ -174,7 +216,7 @@ footer{text-align:center;color:#82958a;font-size:12px;padding:14px}
 </div>
 <button class="btn secondary small" onclick="logout()">خروج</button>
 </div>
-<div class="notice">حسابك وملفك الشخصي متصلان بقاعدة البيانات. الأصدقاء والماتشات في هذه النسخة محفوظون على هذا الجهاز فقط.</div>
+<div class="notice">حسابك وأصدقاؤك وماتشاتك متصلة بقاعدة البيانات، وتظهر التحديثات للأعضاء حسب صلاحياتهم.</div>
 </div>
 
 <div class="card">
@@ -224,18 +266,6 @@ footer{text-align:center;color:#82958a;font-size:12px;padding:14px}
 <div id="matchList" class="empty">لسه مفيش ماتشات. اعمل أول ماتش من الرئيسية.</div>
 </div>
 
-<div class="card">
-<h2>دعوة تجريبية واردة</h2>
-<p class="muted">دي محاكاة لاختبار شكل قبول ورفض الدعوات؛ مش دعوة حقيقية من حساب تاني.</p>
-<div id="demoInvite" class="invite">
-<div><strong>ماتش الجمعة</strong><div class="muted">دعوة تجريبية من @karim</div></div>
-<div style="display:flex;gap:6px">
-<button class="btn small" onclick="answerDemo(true)">قبول</button>
-<button class="btn secondary small" onclick="answerDemo(false)">رفض</button>
-</div>
-</div>
-<div id="inviteResult" class="status"></div>
-</div>
 </section>
 
 <section id="profile" class="tabpage hidden">
@@ -1079,13 +1109,13 @@ function render(){
 
   $('matchList').innerHTML = matches.length
     ? matches.map(m=>`
-      <div class="match" style="display:block">
-        <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
-          <div>
-            <strong>${esc(m.name)}</strong>
-            <div class="muted">${esc(m.date)} • ${esc(m.time)}${m.place?' • '+esc(m.place):''}</div>
+      <div class="match">
+        <div class="match-head">
+          <div class="match-info">
+            <strong class="match-title">${esc(m.name)}</strong>
+            <div class="muted match-meta">${esc(m.date)} • ${esc(m.time)}${m.place?' • '+esc(m.place):''}</div>
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <div class="match-actions">
             <button class="btn secondary small" onclick="shareMatch('${m.id}')">مشاركة الدعوة</button>
             <button class="btn small" style="background:#713b38;color:#fff" onclick="deleteMatch('${m.id}')">حذف الماتش</button>
           </div>
@@ -1108,7 +1138,13 @@ function render(){
             <ul>
               ${m.players.map((p,i)=>({p,i})).filter(x=>x.p.team===1).map(x=>`
                 <li class="player-line">
-                  <span>${esc(x.p.name)}</span>
+                  <span class="player-meta">
+                    <span class="player-name">${esc(x.p.name)}</span>
+                    ${x.p.status==='accepted' ? '<span class="player-status accepted">مقبول</span>' : ''}
+                    ${x.p.status==='invited' ? '<span class="player-status invited">في انتظار الرد</span>' : ''}
+                    ${x.p.status==='declined' ? '<span class="player-status declined">رفض الدعوة</span>' : ''}
+                    ${!x.p.status && x.p.handle===user?.handle ? '<span class="player-status organizer">المنظّم</span>' : ''}
+                  </span>
                   <button class="remove-player" onclick="removePlayer('${m.id}',${x.i})">حذف</button>
                 </li>
               `).join('') || '<li>لسه فاضي</li>'}
@@ -1120,7 +1156,13 @@ function render(){
             <ul>
               ${m.players.map((p,i)=>({p,i})).filter(x=>x.p.team===2).map(x=>`
                 <li class="player-line">
-                  <span>${esc(x.p.name)}</span>
+                  <span class="player-meta">
+                    <span class="player-name">${esc(x.p.name)}</span>
+                    ${x.p.status==='accepted' ? '<span class="player-status accepted">مقبول</span>' : ''}
+                    ${x.p.status==='invited' ? '<span class="player-status invited">في انتظار الرد</span>' : ''}
+                    ${x.p.status==='declined' ? '<span class="player-status declined">رفض الدعوة</span>' : ''}
+                    ${!x.p.status && x.p.handle===user?.handle ? '<span class="player-status organizer">المنظّم</span>' : ''}
+                  </span>
                   <button class="remove-player" onclick="removePlayer('${m.id}',${x.i})">حذف</button>
                 </li>
               `).join('') || '<li>لسه فاضي</li>'}
