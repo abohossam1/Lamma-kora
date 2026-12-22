@@ -279,7 +279,9 @@ const $ = id => document.getElementById(id);
 let user = null;
 let friends = JSON.parse(localStorage.getItem('lk_friends') || '[]');
 let matches = JSON.parse(localStorage.getItem('lk_matches') || '[]');
-
+let dbFriends = [];
+let incomingRequests = [];
+let outgoingRequests = [];
 function save(){
   localStorage.setItem('lk_friends', JSON.stringify(friends));
   localStorage.setItem('lk_matches', JSON.stringify(matches));
@@ -415,7 +417,95 @@ async function openApp(){
   $('profileName').value = user.name;
   $('profileHandle').value = '@' + user.handle;
 
+  await loadFriendships();
+render();
+}
+
+async function loadFriendships(){
+  const {data:rows,error} = await supabaseClient
+    .from('friendships')
+    .select('id,requester_id,addressee_id,status')
+    .or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`);
+
+  if(error){
+    alert('تعذر تحميل طلبات الصداقة: '+error.message);
+    return;
+  }
+
+  const ids = [...new Set(
+    (rows || []).flatMap(r=>[r.requester_id,r.addressee_id])
+      .filter(id=>id!==user.id)
+  )];
+
+  let profiles = [];
+
+  if(ids.length){
+    const {data,error:profileError} = await supabaseClient
+      .from('profiles')
+      .select('id,username,display_name')
+      .in('id',ids);
+
+    if(profileError){
+      alert('تعذر تحميل أسماء الأصدقاء: '+profileError.message);
+      return;
+    }
+
+    profiles = profiles || [];
+  }
+
+  const profileMap = Object.fromEntries(
+    profiles.map(p=>[p.id,p])
+  );
+
+  dbFriends = [];
+  incomingRequests = [];
+  outgoingRequests = [];
+
+  (rows || []).forEach(r=>{
+    const otherId = r.requester_id===user.id
+      ? r.addressee_id : r.requester_id;
+
+    const p = profileMap[otherId];
+    const person = {
+      id:r.id,
+      userId:otherId,
+      name:p?.display_name || p?.username || 'مستخدم',
+      handle:p?.username || ''
+    };
+
+    if(r.status==='accepted'){
+      dbFriends.push(person);
+    }else if(r.status==='pending'){
+      if(r.addressee_id===user.id){
+        incomingRequests.push(person);
+      }else{
+        outgoingRequests.push(person);
+      }
+    }
+  });
+}
+
+async function respondFriendRequest(requestId,status){
+  if(!['accepted','rejected'].includes(status)) return;
+
+  const {error} = await supabaseClient
+    .from('friendships')
+    .update({status})
+    .eq('id',requestId)
+    .eq('addressee_id',user.id)
+    .eq('status','pending');
+
+  if(error){
+    alert('تعذر الرد على الطلب: '+error.message);
+    return;
+  }
+
+  await loadFriendships();
   render();
+
+  alert(status==='accepted'
+    ? 'تم قبول طلب الصداقة.'
+    : 'تم رفض طلب الصداقة.');
 }
 
 // تسجيل الخروج
@@ -758,10 +848,12 @@ async function shareMatch(id){
 }
 
 // عرض الأصدقاء والماتشات
+
 function render(){
 
-  $('friendList').innerHTML = friends.length
-    ? friends.map(f=>`
+  $('friendList').innerHTML = `
+    <h3>أصدقاؤك</h3>
+    ${dbFriends.length ? dbFriends.map(f=>`
       <div class="friend">
         <div class="person">
           <div class="avatar">${esc(f.name[0].toUpperCase())}</div>
@@ -770,10 +862,32 @@ function render(){
             <small>@${esc(f.handle)}</small>
           </div>
         </div>
-        <span class="pill">صديق تجريبي</span>
+        <span class="pill">صديق</span>
       </div>
-    `).join('')
-    : '<div class="empty">لسه مفيش أصحاب مضافين.</div>';
+    `).join('') : '<div class="empty">لسه مفيش أصدقاء.</div>'}
+
+    <h3>طلبات واردة (${incomingRequests.length})</h3>
+    ${incomingRequests.length ? incomingRequests.map(f=>`
+      <div class="friend">
+        <div>
+          <strong>${esc(f.name)}</strong>
+          <small>@${esc(f.handle)}</small>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn small" onclick="respondFriendRequest('${f.id}','accepted')">قبول</button>
+          <button class="btn secondary small" onclick="respondFriendRequest('${f.id}','rejected')">رفض</button>
+        </div>
+      </div>
+    `).join('') : '<div class="empty">لا توجد طلبات واردة.</div>'}
+
+    <h3>طلبات أرسلتها (${outgoingRequests.length})</h3>
+    ${outgoingRequests.length ? outgoingRequests.map(f=>`
+      <div class="friend">
+        <strong>${esc(f.name)}</strong>
+        <span class="pill">في انتظار الرد</span>
+      </div>
+    `).join('') : '<div class="empty">لا توجد طلبات معلقة.</div>'}
+  `;
 
   $('matchList').innerHTML = matches.length
     ? matches.map(m=>`
@@ -788,7 +902,6 @@ function render(){
             <button class="btn small" style="background:#713b38;color:#fff" onclick="deleteMatch(${m.id})">حذف الماتش</button>
           </div>
         </div>
-
         <div class="teams">
           <div class="team">
             <h3>الفريق الأول</h3>
@@ -802,7 +915,6 @@ function render(){
             </ul>
             <button class="btn secondary small" style="margin-top:10px" onclick="addPlayer(${m.id},1)">+ لاعب</button>
           </div>
-
           <div class="team">
             <h3>الفريق التاني</h3>
             <ul>
@@ -816,12 +928,12 @@ function render(){
             <button class="btn secondary small" style="margin-top:10px" onclick="addPlayer(${m.id},2)">+ لاعب</button>
           </div>
         </div>
-
         <div class="muted" style="margin-top:9px">المنظم: ${esc(m.createdBy)}</div>
       </div>
     `).join('')
     : '<div class="empty">لسه مفيش ماتشات. اعمل أول ماتش من الرئيسية.</div>';
 }
+
 
 // حماية النصوص المعروضة
 function esc(s){
