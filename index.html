@@ -342,7 +342,7 @@ const $ = id => document.getElementById(id);
       console.log('تم تشغيل خدمة الإشعارات');
 
 if ('Notification' in window) {
-  Notification.requestPermission();
+  console.log('حالة إذن الإشعارات:', Notification.permission);
 }
     } catch (error) {
       console.error('فشل تشغيل خدمة الإشعارات:', error);
