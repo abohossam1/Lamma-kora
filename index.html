@@ -134,6 +134,8 @@ footer{text-align:center;color:#82958a;font-size:12px;padding:14px}
 
 <!-- مكتبة Supabase لازم تكون قبل كود JavaScript -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- مفتاح الإشعارات العام (ملف صغير جنب الصفحة) -->
+<script src="./config.js"></script>
 </head>
 
 <body>
@@ -193,7 +195,7 @@ footer{text-align:center;color:#82958a;font-size:12px;padding:14px}
 
 <button class="btn secondary" id="loginBtn" onclick="login()">دخول إلى حسابي</button>
   <button class="btn secondary" onclick="testNotification()" style="margin-top:10px">
-  اختبار الإشعارات
+  اختبار محلي سريع (من المتصفح)
   </button>
 <button class="btn secondary" onclick="forgotPassword()" style="margin-top:10px">
   نسيت كلمة المرور؟
@@ -243,6 +245,14 @@ footer{text-align:center;color:#82958a;font-size:12px;padding:14px}
 <div class="notice">حسابك وأصدقاؤك وماتشاتك متصلة بقاعدة البيانات، وتظهر التحديثات للأعضاء حسب صلاحياتهم.</div>
 </div>
 
+<div class="card" id="pushCard">
+<h2>الإشعارات</h2>
+<p class="muted" id="pushStatus">فعل الإشعارات عشان دعوات الماتش توصلك، وتذكير الماتش يوصلك في معاده.</p>
+<button class="btn" id="pushBtn" onclick="enablePush()" style="width:100%">تشغيل الإشعارات على الجهاز ده</button>
+<button class="btn secondary" onclick="sendTestPush()" style="margin-top:10px;width:100%">إرسال إشعار تجريبي</button>
+<p class="muted" style="margin-bottom:0">الإشعار التجريبي بيوصل خلال 5 دقايق على الأكثر.</p>
+</div>
+
 <div class="card">
 <h2>إنشاء ماتش جديد</h2>
 
@@ -260,6 +270,18 @@ footer{text-align:center;color:#82958a;font-size:12px;padding:14px}
 <label>الميعاد</label>
 <input id="matchTime" type="time">
 </div>
+</div>
+
+<div class="field">
+<label>تذكير قبل الماتش</label>
+<select id="matchReminder">
+<option value="0">بدون تذكير</option>
+<option value="15">قبل الماتش بـ 15 دقيقة</option>
+<option value="30" selected>قبل الماتش بـ 30 دقيقة</option>
+<option value="60">قبل الماتش بساعة</option>
+<option value="120">قبل الماتش بساعتين</option>
+<option value="1440">قبل الماتش بيوم</option>
+</select>
 </div>
 
 <div class="field">
@@ -323,12 +345,223 @@ const SUPABASE_URL = "https://xidudnctgfxarhxblzak.supabase.co";
 // ضع هنا Publishable key الموجود عندك في إعدادات Supabase.
 const SUPABASE_KEY = "sb_publishable_Ph9l9dCXjxg5cAvDxzG6Ow_ZCip4uK1";
 
+// مفتاح VAPID العام، بيتقرا من ملف config.js اللي جنب الصفحة.
+// لو الملف مش موجود، الإشعارات تفضل مقفولة والتطبيق يشتغل عادي.
+const VAPID_PUBLIC_KEY = String(window.LK_VAPID_PUBLIC_KEY || "").trim();
+
+// الرابط اللي بيفتح لما المستخدم يدوس على الإشعار.
+const APP_URL = "https://abohossam1.github.io/Lamma-kora/";
+
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
 
 const $ = id => document.getElementById(id);
+
+// ===================== الإشعارات (Push) =====================
+
+function pushSupported(){
+  return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+}
+
+function pushConfigured(){
+  return VAPID_PUBLIC_KEY.length > 40 && VAPID_PUBLIC_KEY.indexOf('PASTE_') !== 0;
+}
+
+// المتصفح بيسلّم المفتاح كنص base64، والـ Push API بيحتاجه بايتات.
+function urlBase64ToUint8Array(base64String){
+  const padding = '='.repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding).replace(/-/g,'+').replace(/_/g,'/');
+  const raw = atob(base64);
+  const bytes = new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++) bytes[i] = raw.charCodeAt(i);
+  return bytes;
+}
+
+async function subscribeFresh(registration){
+  const options = {
+    userVisibleOnly: true,
+    applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+  };
+
+  try{
+    return await registration.pushManager.subscribe(options);
+  }catch(error){
+    // ممكن يبقى فيه اشتراك قديم متسجل بمفتاح VAPID قديم. بنلغيه ونجرب تاني.
+    const old = await registration.pushManager.getSubscription();
+    if(old) await old.unsubscribe();
+    return await registration.pushManager.subscribe(options);
+  }
+}
+
+// بيسجل الجهاز الحالي عند Supabase. بيتنادى بعد ما الإذن يبقى granted.
+async function subscribeThisDevice(){
+  if(!user || !user.id) throw new Error('سجل الدخول الأول.');
+  if(!pushConfigured()) throw new Error('مفتاح VAPID مش متظبط في config.js.');
+
+  await navigator.serviceWorker.register('./sw.js');
+  const registration = await navigator.serviceWorker.ready;
+
+  let subscription = await registration.pushManager.getSubscription();
+
+  if(!subscription){
+    subscription = await subscribeFresh(registration);
+  }
+
+  const raw = subscription.toJSON();
+
+  if(!raw || !raw.endpoint || !raw.keys || !raw.keys.p256dh || !raw.keys.auth){
+    throw new Error('المتصفح رجع اشتراك ناقص.');
+  }
+
+  const {error} = await supabaseClient
+    .from('push_subscriptions')
+    .upsert({
+      user_id: user.id,
+      endpoint: raw.endpoint,
+      p256dh: raw.keys.p256dh,
+      auth: raw.keys.auth
+    }, { onConflict: 'user_id,endpoint' });
+
+  if(error) throw error;
+}
+
+// لو الإذن متاح بالفعل، بنسجل الجهاز من غير ما نزعج المستخدم.
+async function syncPushSilently(){
+  if(!pushSupported() || !pushConfigured()) return;
+  if(!user || !user.id) return;
+  if(Notification.permission !== 'granted') return;
+
+  try{
+    await subscribeThisDevice();
+  }catch(error){
+    console.warn('syncPushSilently: ' + (error.message || error));
+  }
+
+  updatePushUI();
+}
+
+function updatePushUI(){
+  const button = $('pushBtn');
+  const status = $('pushStatus');
+
+  if(!button || !status) return;
+
+  if(!pushSupported()){
+    status.textContent = 'المتصفح ده مش بيدعم الإشعارات. استخدم Chrome على أندرويد.';
+    button.disabled = true;
+    return;
+  }
+
+  if(!pushConfigured()){
+    status.textContent = 'مفتاح VAPID لسه مش متظبط في config.js. راجع SETUP.md.';
+    button.disabled = true;
+    return;
+  }
+
+  const permission = Notification.permission;
+
+  if(permission === 'granted'){
+    status.textContent = 'الإشعارات مفعلة على الجهاز ده.';
+    button.textContent = 'تحديث تسجيل الجهاز';
+    button.disabled = pushBusy;
+  }else if(permission === 'denied'){
+    status.textContent = 'الإشعارات متقفلة من إعدادات Chrome للموقع ده. افتح إعدادات الموقع في Chrome واسمح بالإشعارات، وبعدين ارجع واضغط الزر.';
+    button.textContent = 'حاول تاني';
+    button.disabled = pushBusy;
+  }else{
+    status.textContent = 'فعل الإشعارات عشان دعوات الماتش توصلك، وتذكير الماتش يوصلك في معاده.';
+    button.textContent = 'تشغيل الإشعارات على الجهاز ده';
+    button.disabled = pushBusy;
+  }
+}
+
+// الزر الأساسي: بيطلب الإذن وبيسجل الجهاز.
+async function enablePush(){
+  if(!user || !user.id){
+    alert('سجل الدخول الأول.');
+    return;
+  }
+
+  if(!pushSupported()){
+    alert('المتصفح ده مش بيدعم الإشعارات. استخدم Chrome على أندرويد.');
+    return;
+  }
+
+  if(!pushConfigured()){
+    alert('مفتاح VAPID لسه مش متظبط في config.js. راجع SETUP.md.');
+    return;
+  }
+
+  pushBusy = true;
+  updatePushUI();
+
+  try{
+    const permission = await Notification.requestPermission();
+
+    if(permission !== 'granted'){
+      alert(permission === 'denied'
+        ? 'الإشعارات مرفوضة. افتح إعدادات الموقع في Chrome واسمح بالإشعارات، وبعدين ارجع واضغط الزر تاني.'
+        : 'من غير إذن الإشعارات مش هتوصل.');
+      return;
+    }
+
+    await subscribeThisDevice();
+    alert('تمام، الجهاز ده بقى مسجل للإشعارات.');
+  }catch(error){
+    alert('تعذر تشغيل الإشعارات: ' + (error.message || error));
+  }finally{
+    pushBusy = false;
+    updatePushUI();
+  }
+}
+
+// بتحط صف في طابور الإشعارات. لو حصل خطأ مش بيوقف التطبيق.
+async function pushOutbox({userId, title, body, matchId, sendAfter}){
+  try{
+    const {error} = await supabaseClient
+      .from('push_outbox')
+      .insert({
+        user_id: userId,
+        title: title,
+        body: body,
+        url: APP_URL,
+        match_id: matchId ? String(matchId) : null,
+        send_after: (sendAfter || new Date()).toISOString()
+      });
+
+    if(error){
+      console.warn('push_outbox: ' + error.message);
+      return false;
+    }
+
+    return true;
+  }catch(error){
+    console.warn('push_outbox: ' + (error.message || error));
+    return false;
+  }
+}
+
+// إشعار تجريبي حقيقي: بيدخل الطابور زي أي إشعار تاني.
+async function sendTestPush(){
+  if(!user || !user.id){
+    alert('سجل الدخول الأول.');
+    return;
+  }
+
+  const ok = await pushOutbox({
+    userId: user.id,
+    title: 'لمة كورة',
+    body: 'الإشعارات شغالة. ده إشعار تجريبي.',
+    sendAfter: new Date()
+  });
+
+  alert(ok
+    ? 'دخل الطابور. هيوصل خلال 5 دقايق على الأكثر.'
+    : 'تعذر إدخال الإشعار في الطابور. راجع SETUP.md.');
+}
+
   if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     try {
@@ -349,6 +582,7 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
   }
 });
 let user = null;
+let pushBusy = false;
 let friends = JSON.parse(localStorage.getItem('lk_friends') || '[]');
 let matches = JSON.parse(localStorage.getItem('lk_matches') || '[]');
 let dbFriends = [];
@@ -558,6 +792,9 @@ async function openApp(){
   await loadFriendships();
 await loadMatches();
 render();
+
+  updatePushUI();
+  syncPushSilently();
 }
 
 async function loadFriendships(){
@@ -968,6 +1205,23 @@ async function createMatch(){
   matches.unshift(m);
   save();
 
+  // تذكير الماتش: بيدخل طابور الإشعارات على الوقت اللي المستخدم اختاره.
+  const reminderMinutes = Number($('matchReminder').value || 0);
+
+  if(reminderMinutes > 0){
+    const sendAfter = new Date(matchDateTime.getTime() - reminderMinutes * 60000);
+
+    if(sendAfter.getTime() > Date.now()){
+      await pushOutbox({
+        userId: user.id,
+        title: 'تذكير ماتش',
+        body: `${m.name} — ${m.date} الساعة ${m.time}` + (m.place ? ' — ' + m.place : ''),
+        matchId: m.id,
+        sendAfter: sendAfter
+      });
+    }
+  }
+
   $('matchName').value = '';
   $('matchPlace').value = '';
 
@@ -1059,6 +1313,14 @@ async function addFriendToMatch(id,team,handle){
     alert('تعذرت دعوة الصديق: '+error.message);
     return;
   }
+
+  // إشعار فوري للصاحب اللي اتعزم.
+  await pushOutbox({
+    userId: f.userId,
+    title: 'دعوة ماتش',
+    body: `${user.name} عزمك على ماتش «${m.name}» — ${m.date} الساعة ${m.time}`,
+    matchId: id
+  });
 
   m.players.push({
     name:f.name,
