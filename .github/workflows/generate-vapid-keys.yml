@@ -1,0 +1,22 @@
+name: Generate VAPID keys (run once)
+
+# شغّله مرة واحدة بس من تبويب Actions، واقرا المفاتيح من سجل التشغيل.
+# بعد ما تحطها في الـ secrets، امسح الملف ده من الريبو لو حبيت.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: تجهيز Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: طباعة زوج مفاتيح VAPID جديد في السجل
+        run: npx --yes web-push@4 generate-vapid-keys
