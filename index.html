@@ -12,6 +12,22 @@
 <title>لَمّة كورة — رتّب ماتش الشارع في دقيقتين</title>
 <meta name="description" content="لَمّة كورة: حدد ميعاد الماتش والملعب، قسّم الفريقين، وابعت دعوة فيها كل التفاصيل. تذكير قبل الماتش. مجاني ومن غير تحميل تطبيق.">
 
+<!-- معاينة اللينك في واتساب/فيسبوك/تويتر -->
+<meta property="og:title" content="لمة كورة — رتب ماتشك من غير دوشة">
+<meta property="og:description" content="اعمل ماتش، ابعت اللينك، واقفل الموضوع. مجاني ومن غير تحميل.">
+<meta property="og:image" content="https://abohossam1.github.io/Lamma-kora/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="لمة كورة — رتب ماتشك من غير دوشة">
+<meta property="og:url" content="https://abohossam1.github.io/Lamma-kora/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="لمة كورة">
+<meta property="og:locale" content="ar_EG">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="لمة كورة — رتب ماتشك من غير دوشة">
+<meta name="twitter:description" content="اعمل ماتش، ابعت اللينك، واقفل الموضوع. مجاني ومن غير تحميل.">
+<meta name="twitter:image" content="https://abohossam1.github.io/Lamma-kora/og.png">
+
 <!-- تحديث ٢٩ ديسمبر ٢٠٢٦: الصفحة الأولى بقت تتشاف من غير تسجيل — مثال ماتش + الدعوة + أسباب استخدام الموقع قبل فورم الحساب -->
 <style>
 :root{
@@ -1127,14 +1143,65 @@ footer{color:rgba(245,248,244,.35)}
 <h1>رتّب ماتش الشارع في دقيقتين</h1>
 <p>تحدد الميعاد والملعب، تقسّم الفريقين، وتبعت دعوة فيها كل التفاصيل. والموقع يذكّر اللاعبين قبل الماتش بنص ساعة.</p>
 <div class="hero-cta">
-<a class="btn" href="#preview">شوف مثال ماتش</a>
-<a class="btn secondary" href="#auth" onclick="return openAuth()">اعمل ماتشك</a>
+<a class="btn" href="#makeMatch">اعمل ماتش من غير حساب</a>
+<a class="btn secondary" href="#preview">شوف مثال ماتش</a>
 </div>
-<p class="hero-note">مش محتاج حساب عشان تشوف الموقع. الحساب بس عشان تحفظ ماتشاتك وأصحابك.</p>
+<p class="hero-note">مش محتاج حساب عشان تعمل ماتش ولا عشان تشوفه. الحساب بس لما حد من اللاعبين يأكد إنه جاي.</p>
 <div class="pay-row">
 <span class="pay-chip">الفلوس إزاي؟</span>
 <span>الموقع مجاني ومش بياخد حاجة. أرضية الملعب بتدفعوها انتو زي أي ماتش عادي — والموقع بس بيسجّل مين دفع وكام على كل واحد.</span>
 </div>
+</section>
+
+<section id="makeMatch" class="card">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+<h2 style="margin:0">اعمل ماتش من غير حساب</h2>
+<span class="demo-tag">من غير تسجيل دخول</span>
+</div>
+<p class="muted">اكتب اسمك والملعب والميعاد وعدد اللاعبين. الماتش بيتعمل على طول، وتاخد لينك دعوة جاهز تبعته في الواتساب.</p>
+
+<div class="row">
+<div class="field">
+<label>اسمك — اللي بيعمل الماتش</label>
+<input id="gName" placeholder="مثلاً: محمد حسام" autocomplete="name" maxlength="40">
+</div>
+<div class="field">
+<label>الملعب</label>
+<input id="gPlace" placeholder="مثلاً: ملعب النور — فيصل" maxlength="80">
+</div>
+</div>
+
+<div class="row">
+<div class="field">
+<label>تاريخ الماتش</label>
+<input id="gDate" type="hidden">
+<button type="button" class="picker" id="gDateBtn" onclick="openDatePicker('guest')">اختار التاريخ</button>
+</div>
+<div class="field">
+<label>ميعاد الماتش</label>
+<input id="gTime" type="hidden">
+<button type="button" class="picker" id="gTimeBtn" onclick="openTimePicker('guest')">اختار الميعاد</button>
+</div>
+</div>
+
+<div class="field">
+<label>عدد اللاعبين</label>
+<select id="gCount">
+<option value="6">٦ لاعبين — ٣ ضد ٣</option>
+<option value="8">٨ لاعبين — ٤ ضد ٤</option>
+<option value="10" selected>١٠ لاعبين — ٥ ضد ٥</option>
+<option value="12">١٢ لاعب — ٦ ضد ٦</option>
+<option value="14">١٤ لاعب — ٧ ضد ٧</option>
+<option value="16">١٦ لاعب — ٨ ضد ٨</option>
+<option value="18">١٨ لاعب — ٩ ضد ٩</option>
+<option value="20">٢٠ لاعب — ١٠ ضد ١٠</option>
+<option value="22">٢٢ لاعب — ١١ ضد ١١</option>
+</select>
+</div>
+
+<button class="btn" id="gCreateBtn" onclick="createGuestMatch(this)" style="width:100%">اعمل الماتش</button>
+<p class="hint">الحساب مش مطلوب هنا. الحساب بيطلب بس لما حد من اللاعبين يأكد حضوره.</p>
+<div id="gResult" class="hidden"></div>
 </section>
 
 <section id="preview" class="card">
@@ -1211,7 +1278,7 @@ footer{color:rgba(245,248,244,.35)}
 <span dir="ltr" style="display:inline-block;direction:ltr;unicode-bidi:isolate;text-align:left">https://abohossam1.github.io/Lamma-kora/?m=demo</span></div>
 <div class="hero-cta" style="margin-top:12px">
 <button class="btn secondary small" id="copyInviteBtn" onclick="copyDemoInvite(this)">انسخ الدعوة</button>
-<button class="btn small" onclick="openAuth()">اعمل دعوة زيها</button>
+<button class="btn small" onclick="return scrollToMakeMatch()">اعمل دعوة زيها</button>
 </div>
 <div class="notice">صاحبك مش محتاج حساب عشان يعرف تفاصيل الماتش. الدعوة نفسها فيها الميعاد والملعب والفريقين — واللينك اللي في آخرها بيفتح الماتش نفسه صفحة للقراية بس. الحساب بس لو عايز يأكد إنه جاي ويشوف فريقه.</div>
 </section>
@@ -1267,7 +1334,7 @@ footer{color:rgba(245,248,244,.35)}
 </section>
 
 <details id="auth" class="card auth-card">
-<summary>اعمل حساب أو ادخل لحسابك <small>مش لازم عشان تشوف الموقع</small></summary>
+<summary>اعمل حساب أو ادخل لحسابك <small>مش لازم عشان تعمل ماتش أو تشوفه</small></summary>
 <div class="auth-inner">
 
 <h2>إنشاء حساب جديد</h2>
@@ -1650,12 +1717,14 @@ function todayMidnight(){
 // حقول التاريخ والميعاد والتذكير في الفورمين: إنشاء ماتش (create) وتعديل ماتش (edit)
 const DATE_FIELDS = {
   create:{hidden:'matchDate', button:'matchDateBtn'},
-  edit:{hidden:'editDate', button:'editDateBtn'}
+  edit:{hidden:'editDate', button:'editDateBtn'},
+  guest:{hidden:'gDate', button:'gDateBtn'}
 };
 
 const TIME_FIELDS = {
   create:{hidden:'matchTime', button:'matchTimeBtn'},
-  edit:{hidden:'editTime', button:'editTimeBtn'}
+  edit:{hidden:'editTime', button:'editTimeBtn'},
+  guest:{hidden:'gTime', button:'gTimeBtn'}
 };
 
 const REMINDER_FIELDS = {
@@ -1923,6 +1992,7 @@ function updateReminderHint(key){
   key = key || 'create';
 
   const fields = REMINDER_FIELDS[key];
+  if(!fields) return;
   const select = $(fields.select);
   const hint = $(fields.hint);
 
@@ -3242,11 +3312,11 @@ async function loadFriendships(){
 }
 // الأعمدة الاختيارية (التذكير / مين دفع الأرضية) ممكن تكون لسه مش متضافة في قاعدة البيانات.
 // بنجرّب، ولو الخطأ بيقول عمود مش موجود بنشيله ونجرّب تاني — عشان الموقع يفضل شغال.
-const OPTIONAL_MATCH_COLUMNS = ['reminder_minutes','paid_by','pitch_cost','score_a','score_b','season'];
+const OPTIONAL_MATCH_COLUMNS = ['reminder_minutes','paid_by','pitch_cost','score_a','score_b','season','guest_name','players_needed'];
 
 // بيرجع كل الماتشات، ولو عمود اختياري مش موجود بيقرا من غيره.
 async function selectMatchRows(){
-  let cols = ['id','created_by','title','location','match_time','reminder_minutes','paid_by','pitch_cost','score_a','score_b','season'];
+  let cols = ['id','created_by','title','location','match_time','reminder_minutes','paid_by','pitch_cost','score_a','score_b','season','guest_name','players_needed'];
   const dropped = [];
   let lastError = null;
 
@@ -3392,6 +3462,8 @@ async function loadMatches(){
     ));
 
     const creator = profileMap[m.created_by];
+    // ماتش اتكريت من غير حساب: صاحبه مش في profiles، فبناخد الاسم المحفوظ مع الماتش.
+    const guestOrganizer = (m.guest_name || '').trim();
 
     const matchPlayers = players
       .filter(p=>p.match_id===m.id)
@@ -3414,7 +3486,7 @@ async function loadMatches(){
     if(!matchPlayers.some(p=>p.handle===creator?.username)){
       matchPlayers.unshift({
         playerId:m.created_by,
-        name:creator?.display_name || creator?.username || 'المنظّم',
+        name:creator?.display_name || creator?.username || guestOrganizer || 'المنظّم',
         handle:creator?.username || '',
         team:1,
         position:creator?.position || '',
@@ -3440,7 +3512,8 @@ async function loadMatches(){
       scoreB:(m.score_b===null||m.score_b===undefined) ? null : Number(m.score_b),
       season:m.season || '',
       createdById:m.created_by,
-      createdBy:creator?.display_name || creator?.username || 'المنظّم'
+      createdBy:creator?.display_name || creator?.username || guestOrganizer || 'المنظّم',
+      playersNeeded:Number(m.players_needed) || 0
     };
   });
 }
@@ -4451,6 +4524,157 @@ async function shareMatch(id){
   }
 }
 
+// ===================== ماتش من غير حساب =====================
+// الفورم اللي في الصفحة العامة: بيعمل ماتش في Supabase من غير تسجيل دخول،
+// وبيرجع توكن المشاركة اللي بيتبني منه لينك الدعوة (?m=...).
+// الحساب مش مطلوب غير لما لاعب يأكد حضوره.
+let guestInviteText = '';
+
+function scrollToMakeMatch(){
+  const el = $('makeMatch');
+  if(!el) return false;
+  el.scrollIntoView({behavior:'smooth',block:'start'});
+  setTimeout(()=>{
+    const first = $('gName');
+    if(first) first.focus({preventScroll:true});
+  },420);
+  return false;
+}
+
+async function createGuestMatch(btn){
+  const name = ($('gName') && $('gName').value || '').trim();
+  const place = ($('gPlace') && $('gPlace').value || '').trim();
+  const date = ($('gDate') && $('gDate').value) || '';
+  const time = ($('gTime') && $('gTime').value) || '';
+  const count = Number(($('gCount') && $('gCount').value) || 0) || 0;
+
+  if(!name){
+    alert('اكتب اسمك — ده اللي هيظهر في الدعوة.');
+    if($('gName')) $('gName').focus();
+    return;
+  }
+
+  if(!date || !time){
+    alert('اختار تاريخ وميعاد الماتش.');
+    return;
+  }
+
+  const when = new Date(`${date}T${time}:00`);
+
+  if(Number.isNaN(when.getTime())){
+    alert('التاريخ أو الميعاد غير صحيح.');
+    return;
+  }
+
+  if(when.getTime() <= Date.now()){
+    alert('الميعاد ده عدّى. اختار تاريخ ووقت بعد دلوقتي.');
+    return;
+  }
+
+  if(count < 2){
+    alert('اختار عدد اللاعبين.');
+    return;
+  }
+
+  const title = place ? ('ماتش ' + place) : 'ماتش كورة';
+
+  if(btn){ btn.disabled = true; btn.textContent = 'بنعمل الماتش…'; }
+
+  let data = null;
+  let error = null;
+
+  try{
+    const res = await supabaseClient.rpc('create_guest_match',{
+      p_title:title,
+      p_location:place || null,
+      p_match_time:when.toISOString(),
+      p_players_needed:count,
+      p_organizer:name
+    });
+    data = res.data;
+    error = res.error;
+  }catch(err){
+    error = err;
+  }
+
+  if(btn){ btn.disabled = false; btn.textContent = 'اعمل الماتش'; }
+
+  if(error || !data || !data.token){
+    console.error('create_guest_match failed', error);
+    alert('تعذّر إنشاء الماتش دلوقتي. جرّب تاني بعد شوية.');
+    return;
+  }
+
+  const link = SITE_URL + '?m=' + data.token;
+
+  const dateLabel = arNum(dateLabelFromParts(when.getFullYear(),when.getMonth(),when.getDate()));
+  const timeLabel = arNum(timeLabelFromParts(when.getHours(),when.getMinutes()));
+
+  guestInviteText = `دعوة ماتش كورة
+${title}
+التاريخ: ${dateLabel}
+الميعاد: ${timeLabel}
+${place ? 'المكان: ' + place + '\n' : ''}عدد اللاعبين: ${arNum(count)} لاعب
+المنظّم: ${name}
+مش محتاج حساب عشان تشوف التفاصيل — افتح اللينك تشوف الماتش.
+${link}`;
+
+  const box = $('gResult');
+  if(!box) return;
+
+  box.classList.remove('hidden');
+  box.innerHTML = `
+    <div class="notice">تم إنشاء الماتش ✓ — ده لينك الدعوة. ابعته في الواتساب، واللي يفتحه يشوف الماتش من غير حساب.</div>
+    <div class="invite-box" id="gLinkBox" dir="ltr" data-latin style="max-width:100%;unicode-bidi:isolate;text-align:left">${esc(link)}</div>
+    <div class="hero-cta" style="margin-top:10px">
+      <button class="btn small" onclick="copyGuestLink(this)">انسخ اللينك</button>
+      <button class="btn secondary small" onclick="copyGuestInvite(this)">انسخ الدعوة كاملة</button>
+      <a class="btn secondary small" href="${esc(link)}">افتح الماتش</a>
+    </div>
+    <div class="invite-box" id="gInviteBox" data-latin>${esc(guestInviteText)}</div>`;
+
+  box.scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+// نسخ نص بزرار، مع بديل لو المتصفح رافض الـclipboard.
+function copyPlainText(text, btn){
+  const done = ()=>{
+    if(!btn) return;
+    const old = btn.textContent;
+    btn.textContent = 'اتنسخ ✓';
+    setTimeout(()=>{ btn.textContent = old; },1800);
+  };
+  const fallback = ()=>{
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly','');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    document.body.appendChild(ta);
+    ta.select();
+    try{ document.execCommand('copy'); done(); }
+    catch(error){ alert(text); }
+    document.body.removeChild(ta);
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(fallback);
+  }else{
+    fallback();
+  }
+}
+
+function copyGuestLink(btn){
+  const box = $('gLinkBox');
+  if(!box) return;
+  copyPlainText(box.textContent.trim(), btn);
+}
+
+function copyGuestInvite(btn){
+  const box = $('gInviteBox');
+  if(!box) return;
+  copyPlainText(box.textContent.trim(), btn);
+}
+
 // عرض الأصدقاء والماتشات
 
 function render(){
@@ -4549,7 +4773,7 @@ function matchCardHtml(m){
         <div class="match-head">
           <div class="match-info">
             <strong class="match-title">${esc(m.name)}</strong>
-            <div class="muted match-meta">${esc(m.dateLabel || m.date)} • ${esc(m.timeLabel || m.time)}${m.place?' • '+esc(m.place):''}</div>
+            <div class="muted match-meta">${esc(m.dateLabel || m.date)} • ${esc(m.timeLabel || m.time)}${m.place?' • '+esc(m.place):''}${m.playersNeeded?' • '+arNum(m.playersNeeded)+' لاعب':''}</div>
             ${(m.scoreA!==null&&m.scoreA!==undefined)?`<div class="score-band"><div class="sb-side"><span class="sb-lbl">الأول</span><span class="sb-num">${arNum(m.scoreA)}</span></div><span class="sb-dash">–</span><div class="sb-side"><span class="sb-lbl">التاني</span><span class="sb-num">${arNum(m.scoreB)}</span></div></div>`:''}
           </div>
           <div class="match-actions">
@@ -5531,6 +5755,7 @@ function sharedMatchFromRow(row){
     paidBy: row.paid_by || '',
     pitchCost: Number(row.pitch_cost) || 0,
     organizer: row.organizer || '',
+    playersNeeded: Number(row.players_needed) || 0,
     players: (row.players || []).map(p=>({
       name: p.name || 'لاعب',
       team: p.team === 'A' ? 1 : 2,
@@ -5563,6 +5788,7 @@ function sharedMatchCardHtml(m, isSample){
           <strong class="match-title">${esc(m.title)}</strong>
           <div class="muted match-meta">${esc(m.dateLabel)} • ${esc(m.timeLabel)}${m.location?' • '+esc(m.location):''}</div>
           ${isSample ? '<div style="margin-top:8px"><span class="pill">مثال — مش ماتش حقيقي</span></div>' : ''}
+          ${m.playersNeeded ? '<div style="margin-top:8px"><span class="pill">' + arNum(m.playersNeeded) + ' لاعب</span></div>' : ''}
         </div>
       </div>
       ${payRowHtml(m)}
@@ -5722,6 +5948,10 @@ supabaseClient.auth.onAuthStateChange((event,session)=>{
 // تجهيز التاريخ والميعاد مرة واحدة عند فتح الصفحة
 setPickedDate('create', todayMidnight());
 buildTimeControls('create');
+
+// نفس الحكاية لفورم الماتش من غير حساب
+setPickedDate('guest', todayMidnight());
+buildTimeControls('guest');
 
 // التحقق من الجلسة عند فتح الصفحة
 (async function checkSession(){
