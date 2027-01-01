@@ -112,6 +112,9 @@ border-radius:18px;margin-top:12px;box-shadow:0 10px 28px #0002
 .notice{padding:12px;border-radius:12px;background:#21352d;color:#f5f8f4;font-size:12px;line-height:1.7;margin-top:12px}
 .warn{padding:10px 12px;border-radius:12px;background:#3a3222;color:#ffc46b;border:1px solid #5f5330;font-size:12px;line-height:1.7;margin-top:8px}
 .hint{margin:8px 0 0;color:var(--muted);font-size:12px;line-height:1.7}
+.ferr{background:#3a2020;border:1px solid #7a3232;color:#ffe3e3;padding:11px 13px;border-radius:14px;font-size:13.5px;line-height:1.65;margin-top:10px}
+.ferr b{display:block;font-size:14px;margin-bottom:3px}
+.ferr .retry{margin-top:9px}
 .picker{width:100%;text-align:right;background:#192823;color:var(--white);border:1px solid var(--line);border-radius:12px;padding:12px 13px;font:inherit;cursor:pointer}
 .picker:hover{border-color:var(--green)}
 .time-row{display:grid;grid-template-columns:104px 104px auto;gap:8px;align-items:center;justify-content:start}
@@ -1200,6 +1203,7 @@ footer{color:rgba(245,248,244,.35)}
 </div>
 
 <button class="btn" id="gCreateBtn" onclick="createGuestMatch(this)" style="width:100%">اعمل الماتش</button>
+<div id="gErr" class="hidden" role="alert" aria-live="polite"></div>
 <p class="hint">الحساب مش مطلوب هنا. الحساب بيطلب بس لما حد من اللاعبين يأكد حضوره.</p>
 <div id="gResult" class="hidden"></div>
 </section>
@@ -4464,7 +4468,13 @@ async function refreshMyReminder(matchId, name, when, place, minutes){
 }
 
 // نص الدعوة
-const SITE_URL='https://abohossam1.github.io/Lamma-kora/';
+const SITE_URL=(function(){
+  try{
+    if(location.protocol === 'file:') return 'https://abohossam1.github.io/Lamma-kora/';
+    const p = location.pathname.replace(/[^/]*$/, '');
+    return location.origin + p;
+  }catch(e){ return 'https://abohossam1.github.io/Lamma-kora/'; }
+})();
 function inviteText(m, link){
   const teamLine = n => m.players.filter(p=>p.team===n).map(p=>p.name).join('، ');
 
@@ -4541,7 +4551,117 @@ function scrollToMakeMatch(){
   return false;
 }
 
+// ===== إنشاء الماتش من غير حساب: مهلة، إعادة محاولة، ورسالة خطأ حقيقية =====
+// المشكلة اللي كانت بتخلي الناس تشوف «تعذّر إنشاء الماتش»: الصفحة كانت بتبلع سبب
+// الفشل (ميعاد عدّى، نت قطع، السيرفر مشغول) وتقول رسالة عامة من غير طريقة ترجع تحاول.
+let guestBusy = false;
+
+function sleepMs(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+function clearGuestError(){
+  const box = $('gErr');
+  if(box){ box.className = 'hidden'; box.innerHTML = ''; }
+}
+
+// رسالة الخطأ بتتكتب جوّه الفورم (مش alert) عشان تفضل ظاهرة والزرار يبقى جنبها.
+function guestErrorBox(title, detail, opts){
+  opts = opts || {};
+  const box = $('gErr');
+  if(!box) return false;
+
+  let html = '<b>' + esc(title) + '</b>';
+  if(detail) html += '<div>' + esc(detail) + '</div>';
+  if(opts.action){
+    html += `<div class="retry"><button type="button" class="btn small" onclick="${opts.action}">${esc(opts.actionLabel || 'كمّل')}</button></div>`;
+  }
+  if(opts.retry !== false){
+    html += `<div class="retry"><button type="button" class="btn secondary small" onclick="createGuestMatch(document.getElementById('gCreateBtn'))">جرّب تاني</button></div>`;
+  }
+
+  box.className = 'ferr';
+  box.innerHTML = html;
+  try{ box.scrollIntoView({behavior:'smooth', block:'center'}); }catch(error){}
+
+  const field = opts.focus && $(opts.focus);
+  if(field){ try{ field.focus({preventScroll:true}); }catch(error){} }
+  return false;
+}
+
+// طلب واحد بمهلة: لو السيرفر ما ردّش في الوقت، بنرجع خطأ بدل ما الزرار يفضل معلّق.
+function guestRpc(payload, timeoutMs){
+  return new Promise(resolve => {
+    let settled = false;
+    const finish = value => { if(settled) return; settled = true; resolve(value); };
+    const timer = setTimeout(() => finish({error:{code:'TIMEOUT', message:'الطلب خد وقت أطول من اللازم'}}), timeoutMs);
+
+    let request;
+    try{
+      request = supabaseClient.rpc('create_guest_match', payload);
+    }catch(error){
+      clearTimeout(timer);
+      finish({error:error});
+      return;
+    }
+
+    request.then(res => {
+      clearTimeout(timer);
+      finish({data:res.data, error:res.error});
+    }).catch(error => {
+      clearTimeout(timer);
+      finish({error:error});
+    });
+  });
+}
+
+// أخطاء تستاهل محاولة تانية: النت قطع، السيرفر مشغول، أو الطلب عدّى الوقت.
+// أخطاء البيانات (ميعاد عدّى، عدد لاعبين) مش بتتكرر لأنها مش هتتصلح لوحدها.
+function guestRetryable(error){
+  if(!error) return false;
+  const code = String(error.code || '');
+  const message = String(error.message || '');
+  const status = Number(error.status || 0);
+
+  if(code === 'TIMEOUT') return true;
+  if(/Failed to fetch|NetworkError|Load failed|fetch/i.test(message)) return true;
+  if(/^5\d\d$/.test(code)) return true;
+  if(status >= 500) return true;
+  return false;
+}
+
+// كل سبب فشل ليه رسالة بالمصري، والكود الأصلي بيفضل في الكونسول للمتابعة.
+function guestErrorInfo(error){
+  const code = String((error && error.code) || '');
+  const message = String((error && error.message) || '');
+  const status = Number((error && error.status) || 0);
+
+  if(code === 'TIMEOUT'){
+    return {title:'الطلب خد وقت أطول من اللازم', detail:'يمكن النت بطيء. بياناتك لسه مكتوبة — دوس «جرّب تاني».'};
+  }
+  if(/Failed to fetch|NetworkError|Load failed/i.test(message)){
+    return {title:'النت قطع قبل ما الماتش يتعمل', detail:'الماتش ما اتعملش. بياناتك لسه مكتوبة — اتأكد من النت ودوس «جرّب تاني».'};
+  }
+  if(message.indexOf('الميعاد لازم يكون بعد دلوقتي') >= 0){
+    return {title:'الميعاد اللي اخترته عدّى', detail:'الساعة اللي على جهازك متأخرة عن السيرفر. اختار ميعاد بعد كده بشوية، وظبّط ساعة الموبايل.', retry:false, action:"openTimePicker('guest')", actionLabel:'اختار ميعاد تاني', focus:'gTimeBtn'};
+  }
+  if(message.indexOf('عدد اللاعبين') >= 0){
+    return {title:'عدد اللاعبين مش مقبول', detail:'اختار عدد من القايمة اللي تحت.', retry:false, focus:'gCount'};
+  }
+  if(message.indexOf('اسم') >= 0){
+    return {title:'اكتب اسمك الأول', detail:'ده اللي هيظهر في الدعوة.', retry:false, focus:'gName'};
+  }
+  if(status === 401 || status === 403 || code === 'PGRST301' || code === '42501'){
+    return {title:'مش قادرين نوصل للسيرفر', detail:'حدّث الصفحة وجرّب تاني.', retry:false};
+  }
+  if(status >= 500 || code === 'PGRST000'){
+    return {title:'السيرفر مشغول دلوقتي', detail:'المشكلة من عندنا مش من عندك. دوس «جرّب تاني».'};
+  }
+  return {title:'تعذّر إنشاء الماتش', detail:'دوس «جرّب تاني». ولو فضلت المشكلة ابعتلنا الكود: ' + (code || message).slice(0,60)};
+}
+
 async function createGuestMatch(btn){
+  if(guestBusy) return false;
+  clearGuestError();
+
   const name = ($('gName') && $('gName').value || '').trim();
   const place = ($('gPlace') && $('gPlace').value || '').trim();
   const date = ($('gDate') && $('gDate').value) || '';
@@ -4549,61 +4669,62 @@ async function createGuestMatch(btn){
   const count = Number(($('gCount') && $('gCount').value) || 0) || 0;
 
   if(!name){
-    alert('اكتب اسمك — ده اللي هيظهر في الدعوة.');
-    if($('gName')) $('gName').focus();
-    return;
+    return guestErrorBox('اكتب اسمك الأول — ده اللي هيظهر في الدعوة.', '', {retry:false, focus:'gName'});
   }
 
   if(!date || !time){
-    alert('اختار تاريخ وميعاد الماتش.');
-    return;
+    return guestErrorBox('اختار تاريخ وميعاد الماتش', 'من الزرارين اللي فوق.', {retry:false, focus:'gDateBtn'});
   }
 
   const when = new Date(`${date}T${time}:00`);
 
   if(Number.isNaN(when.getTime())){
-    alert('التاريخ أو الميعاد غير صحيح.');
-    return;
+    return guestErrorBox('التاريخ أو الميعاد غير صحيح', 'اختارهم تاني من الزرارين.', {retry:false, focus:'gDateBtn'});
   }
 
   if(when.getTime() <= Date.now()){
-    alert('الميعاد ده عدّى. اختار تاريخ ووقت بعد دلوقتي.');
-    return;
+    return guestErrorBox('الميعاد اللي اخترته عدّى', 'اختار تاريخ ووقت بعد دلوقتي.', {retry:false, action:"openTimePicker('guest')", actionLabel:'اختار ميعاد تاني', focus:'gTimeBtn'});
   }
 
   if(count < 2){
-    alert('اختار عدد اللاعبين.');
-    return;
+    return guestErrorBox('اختار عدد اللاعبين', '', {retry:false, focus:'gCount'});
   }
 
   const title = place ? ('ماتش ' + place) : 'ماتش كورة';
 
+  const payload = {
+    p_title:title,
+    p_location:place || null,
+    p_match_time:when.toISOString(),
+    p_players_needed:count,
+    p_organizer:name
+  };
+
+  guestBusy = true;
+  const buttonLabel = btn ? btn.textContent : 'اعمل الماتش';
   if(btn){ btn.disabled = true; btn.textContent = 'بنعمل الماتش…'; }
 
-  let data = null;
-  let error = null;
+  let res = await guestRpc(payload, 20000);
+  let attempt = 0;
 
-  try{
-    const res = await supabaseClient.rpc('create_guest_match',{
-      p_title:title,
-      p_location:place || null,
-      p_match_time:when.toISOString(),
-      p_players_needed:count,
-      p_organizer:name
-    });
-    data = res.data;
-    error = res.error;
-  }catch(err){
-    error = err;
+  // محاولتين زيادة لو المشكلة في الشبكة أو السيرفر — مش لو البيانات غلط.
+  while(res.error && guestRetryable(res.error) && attempt < 2){
+    attempt++;
+    if(btn) btn.textContent = 'بنعيد المحاولة…';
+    await sleepMs(attempt === 1 ? 900 : 2200);
+    res = await guestRpc(payload, 20000);
   }
 
-  if(btn){ btn.disabled = false; btn.textContent = 'اعمل الماتش'; }
+  guestBusy = false;
+  if(btn){ btn.disabled = false; btn.textContent = buttonLabel || 'اعمل الماتش'; }
 
-  if(error || !data || !data.token){
-    console.error('create_guest_match failed', error);
-    alert('تعذّر إنشاء الماتش دلوقتي. جرّب تاني بعد شوية.');
-    return;
+  if(res.error || !res.data || !res.data.token){
+    console.error('create_guest_match failed', res.error, payload, 'attempts:', attempt + 1);
+    const info = guestErrorInfo(res.error);
+    return guestErrorBox(info.title, info.detail, info);
   }
+
+  const data = res.data;
 
   const link = SITE_URL + '?m=' + data.token;
 
@@ -4624,10 +4745,11 @@ ${link}`;
 
   box.classList.remove('hidden');
   box.innerHTML = `
-    <div class="notice">تم إنشاء الماتش ✓ — ده لينك الدعوة. ابعته في الواتساب، واللي يفتحه يشوف الماتش من غير حساب.</div>
+    <div class="notice">تم إنشاء الماتش ✓ — دي خطوتين وخلاص:<br>١. انسخ اللينك تحت. ٢. ابعته في جروب الواتساب. اللي يفتحه يشوف الماتش من غير حساب.</div>
     <div class="invite-box" id="gLinkBox" dir="ltr" data-latin style="max-width:100%;unicode-bidi:isolate;text-align:left">${esc(link)}</div>
     <div class="hero-cta" style="margin-top:10px">
       <button class="btn small" onclick="copyGuestLink(this)">انسخ اللينك</button>
+      <a class="btn secondary small" href="https://wa.me/?text=${encodeURIComponent(guestInviteText)}" target="_blank" rel="noopener">ابعت على واتساب</a>
       <button class="btn secondary small" onclick="copyGuestInvite(this)">انسخ الدعوة كاملة</button>
       <a class="btn secondary small" href="${esc(link)}">افتح الماتش</a>
     </div>
@@ -5939,9 +6061,11 @@ supabaseClient.auth.onAuthStateChange((event,session)=>{
   }else{
     user = null;
     $('app').classList.add('hidden');
-    const publicView = $('publicView');
-    if(publicView) publicView.classList.remove('hidden');
-    $('auth').classList.remove('hidden');
+    if(!window.LK_LINK_PROBLEM){
+      const publicView = $('publicView');
+      if(publicView) publicView.classList.remove('hidden');
+      $('auth').classList.remove('hidden');
+    }
   }
 });
 
@@ -5952,6 +6076,23 @@ buildTimeControls('create');
 // نفس الحكاية لفورم الماتش من غير حساب
 setPickedDate('guest', todayMidnight());
 buildTimeControls('guest');
+
+// الميعاد الافتراضي في فورم الضيف: أقرب ربع ساعة بعد ساعة ونص، عشان الفورم يبقى
+// صالح من أول مرة من غير ما حد ياخد «الميعاد عدّى».
+(function guestSafeDefaults(){
+  try{
+    const target = new Date(Date.now() + 90*60000);
+    target.setSeconds(0,0);
+    target.setMinutes(Math.ceil(target.getMinutes()/15)*15);
+    setPickedDate('guest', new Date(target.getFullYear(), target.getMonth(), target.getDate()));
+    pickedTime.guest = {
+      hour: (target.getHours() % 12) || 12,
+      minute: target.getMinutes(),
+      period: target.getHours() < 12 ? 'AM' : 'PM'
+    };
+    syncTime('guest');
+  }catch(error){ console.error(error); }
+})();
 
 // التحقق من الجلسة عند فتح الصفحة
 (async function checkSession(){
@@ -5965,6 +6106,29 @@ buildTimeControls('guest');
     }
     await showSharedView(token);
     await logVisit();
+    return;
+  }
+
+  // فيه ?m= بس التوكن ناقص/مش صحيح: نقول للمستخدم بدل ما نوريه الصفحة الرئيسية كأن مفيش حاجة.
+  const rawToken = (()=>{
+    try{
+      const q = new URLSearchParams(location.search);
+      return (q.get('m') || q.get('match') || '').trim();
+    }catch(e){ return ''; }
+  })();
+
+  if(rawToken){
+    const sv = $('sharedView'), sb = $('sharedBody');
+    if(sv && sb){
+      // علامة للـonAuthStateChange تحت: مايرجّعش الشاشة الرئيسية تاني وهي مش المفروض تظهر.
+      window.LK_LINK_PROBLEM = true;
+      sv.classList.remove('hidden');
+      const pv = $('publicView'); if(pv) pv.classList.add('hidden');
+      const au = $('auth'); if(au) au.classList.add('hidden');
+      sb.innerHTML = '<div class="empty">اللينك ده مش كامل — غالبًا اتقطع وانت بتنقله. اطلب من صاحبك يبعته تاني كامل من زرار «انسخ اللينك». <a href="./">الصفحة الرئيسية</a></div>';
+      try{ sv.scrollIntoView({block:'start'}); }catch(e){}
+      try{ window.scrollTo(0,0); }catch(e){}
+    }
     return;
   }
 
