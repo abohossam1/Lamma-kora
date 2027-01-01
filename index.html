@@ -1169,8 +1169,9 @@ footer{color:rgba(245,248,244,.35)}
 <input id="gName" placeholder="مثلاً: محمد حسام" autocomplete="name" maxlength="40">
 </div>
 <div class="field">
-<label>الملعب</label>
-<input id="gPlace" placeholder="مثلاً: ملعب النور — فيصل" maxlength="80">
+<label>الملعب (مطلوب)</label>
+<input id="gPlace" placeholder="مثلاً: ملعب النور — فيصل" maxlength="80" aria-required="true">
+<p class="hint">اكتب اسم الملعب — من غيره الماتش مش بيتعمل.</p>
 </div>
 </div>
 
@@ -1500,8 +1501,9 @@ footer{color:rgba(245,248,244,.35)}
 </div>
 
 <div class="field">
-<label>المكان (اختياري)</label>
-<input id="matchPlace" placeholder="اسم الملعب أو المنطقة">
+<label>الملعب (مطلوب)</label>
+<input id="matchPlace" placeholder="اسم الملعب أو المنطقة" maxlength="80" aria-required="true">
+<p class="hint">اكتب اسم الملعب — من غيره الماتش مش بيتعمل.</p>
 </div>
 
 <button class="btn" onclick="act(this,createMatch)">+ إنشاء الماتش</button>
@@ -3913,6 +3915,21 @@ async function insertMatchRow(row){
   return {data:null, error:{message:'تعذّر حفظ الماتش.'}, dropped};
 }
 
+// رسالة خطأ بالمصري — عشان المستخدم مايشوفش نص قاعدة البيانات الإنجليزي.
+function matchErrorText(error){
+  const code = String((error && error.code) || '');
+  const msg = String((error && error.message) || '');
+
+  if(code === '23502' || /null value in column|not-null/i.test(msg)){
+    if(/location/i.test(msg)) return 'اكتب اسم الملعب، وبعدها جرّب تاني.';
+    return 'في خانة مطلوبة فاضية. اتملاها وجرّب تاني.';
+  }
+  if(code === '23505') return 'الماتش ده متسجل قبل كده.';
+  if(code === '42501' || /permission denied/i.test(msg)) return 'مش قادرين نحفظ الماتش دلوقتي. جرّب تاني بعد شوية.';
+  if(/Failed to fetch|NetworkError|Load failed/i.test(msg)) return 'النت قطع. اتأكد من الاتصال وجرّب تاني.';
+  return 'جرّب تاني بعد شوية، ولو فضلت المشكلة ابعتلنا الكود: ' + (code || 'بدون كود');
+}
+
 async function createMatch(){
   const name = $('matchName').value.trim();
   const date = $('matchDate').value;
@@ -3921,6 +3938,15 @@ async function createMatch(){
 
   if(!name || !date || !time){
     alert('اكتب اسم الماتش والتاريخ والميعاد.');
+    return;
+  }
+
+  // الملعب مطلوب: عمود location في قاعدة البيانات NOT NULL،
+  // ولو بعتنا null بيرجع 23502 برسالة إنجليزي مش مفهومة.
+  if(!place){
+    alert('اكتب اسم الملعب');
+    const placeField = $('matchPlace');
+    if(placeField){ try{ placeField.focus(); }catch(error){} }
     return;
   }
 
@@ -3967,7 +3993,7 @@ async function createMatch(){
   const {data,error,dropped} = await insertMatchRow(newMatch);
 
   if(error){
-    alert('تعذّر إنشاء الماتش: '+error.message);
+    alert('تعذّر إنشاء الماتش. ' + matchErrorText(error));
     return;
   }
 
@@ -4318,8 +4344,9 @@ function openEditMatch(id){
     </div>
 
     <div class="field">
-      <label>المكان (اختياري)</label>
-      <input id="editPlace" value="${esc(m.place || '')}">
+      <label>الملعب (مطلوب)</label>
+      <input id="editPlace" value="${esc(m.place || '')}" maxlength="80" aria-required="true">
+      <p class="hint">اكتب اسم الملعب — من غيره التعديل مش بيتحفظ.</p>
     </div>
 
     <div class="edit-savebar"><button class="btn" onclick="act(this,()=>saveMatchEdit('${m.id}'))">حفظ التعديلات</button></div>
@@ -4363,6 +4390,14 @@ async function saveMatchEdit(id){
 
   if(!name || !date || !time){
     alert('اكتب اسم الماتش والتاريخ والميعاد.');
+    return;
+  }
+
+  // نفس قاعدة فورم الإنشاء: الملعب مطلوب، عشان location NOT NULL في قاعدة البيانات.
+  if(!place){
+    alert('اكتب اسم الملعب');
+    const placeField = $('editPlace');
+    if(placeField){ try{ placeField.focus(); }catch(error){} }
     return;
   }
 
@@ -4412,7 +4447,7 @@ async function saveMatchEdit(id){
   }
 
   if(error){
-    alert('تعذّر حفظ التعديل: '+error.message);
+    alert('تعذّر حفظ التعديل. ' + matchErrorText(error));
     return;
   }
 
@@ -4649,13 +4684,16 @@ function guestErrorInfo(error){
   if(message.indexOf('اسم') >= 0){
     return {title:'اكتب اسمك الأول', detail:'ده اللي هيظهر في الدعوة.', retry:false, focus:'gName'};
   }
+  if(code === '23502' || /null value in column|not-null/i.test(message)){
+    return {title:'في خانة مطلوبة فاضية', detail:'اتأكد إن اسم الملعب مكتوب، وبعدها دوس «اعمل الماتش» تاني.', retry:false, focus:'gPlace'};
+  }
   if(status === 401 || status === 403 || code === 'PGRST301' || code === '42501'){
     return {title:'مش قادرين نوصل للسيرفر', detail:'حدّث الصفحة وجرّب تاني.', retry:false};
   }
   if(status >= 500 || code === 'PGRST000'){
     return {title:'السيرفر مشغول دلوقتي', detail:'المشكلة من عندنا مش من عندك. دوس «جرّب تاني».'};
   }
-  return {title:'تعذّر إنشاء الماتش', detail:'دوس «جرّب تاني». ولو فضلت المشكلة ابعتلنا الكود: ' + (code || message).slice(0,60)};
+  return {title:'تعذّر إنشاء الماتش', detail:'دوس «جرّب تاني». ولو فضلت المشكلة ابعتلنا الكود: ' + (code || 'بدون كود')};
 }
 
 async function createGuestMatch(btn){
@@ -4670,6 +4708,11 @@ async function createGuestMatch(btn){
 
   if(!name){
     return guestErrorBox('اكتب اسمك الأول — ده اللي هيظهر في الدعوة.', '', {retry:false, focus:'gName'});
+  }
+
+  // الملعب مطلوب: location NOT NULL في قاعدة البيانات، والسيرفر بيرجع 23502 لو بعتناه فاضي.
+  if(!place){
+    return guestErrorBox('اكتب اسم الملعب', 'من غيره الماتش مش بيتعمل — والناس محتاجة تعرف تروح فين.', {retry:false, focus:'gPlace'});
   }
 
   if(!date || !time){
